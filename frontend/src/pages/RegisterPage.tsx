@@ -11,7 +11,7 @@ export function RegisterPage() {
 
   return (
     <main>
-      <h1>Create an account</h1>
+      <h1 className="text-2xl font-semibold">Create an account</h1>
       <RegisterForm />
     </main>
   );
