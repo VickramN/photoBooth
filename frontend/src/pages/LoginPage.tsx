@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { errorMessage } from "../api/errorMessages";
 import { useLogin, useProfile } from "../auth/useAuth";
@@ -16,7 +16,7 @@ export function LoginPage() {
     return <Navigate to={from} replace />;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     loginMutation.mutate(
       { username, password },
