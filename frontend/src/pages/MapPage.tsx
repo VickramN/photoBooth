@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAlbumSummaries } from "../albums/useAlbums";
 import { errorMessage } from "../api/errorMessages";
 import { useLogout, useProfile } from "../auth/useAuth";
@@ -21,6 +21,9 @@ export function MapPage() {
           <p className="text-sm text-red-700">{errorMessage(error)}</p>
         )}
         {albums?.length === 0 && <p className="text-sm">No albums yet.</p>}
+        <Link to="/albums/new" className="mt-2 block text-sm underline">
+          NEw Album
+        </Link>
         <button
           className="mt-2 text-sm underline"
           onClick={() =>

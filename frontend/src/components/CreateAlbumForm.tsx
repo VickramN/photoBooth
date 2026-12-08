@@ -1,0 +1,182 @@
+import { useState, type SubmitEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import type { AlbumResponse } from "../api/albums";
+import { errorMessage } from "../api/errorMessages";
+import { searchLocations, type LocationCandidate } from "../api/locations";
+import { useCreateAlbum } from "../albums/useAlbums";
+
+interface CreateAlbumFormProps {
+  onCreated: (album: AlbumResponse) => void;
+}
+
+export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
+  const [albumName, setAlbumName] = useState("");
+  const [city, setCity] = useState("");
+  const [region, setRegion] = useState("");
+  const [country, setCountry] = useState("");
+  const [picked, setPicked] = useState<LocationCandidate | null>(null);
+
+  const searchMutation = useMutation({ mutationFn: searchLocations });
+  const createMutation = useCreateAlbum();
+
+  const canSearch =
+    city.trim() !== "" && country.trim() !== "" && !searchMutation.isPending;
+  const canCreate =
+    albumName.trim() !== "" && picked !== null && !createMutation.isPending;
+
+  // Editing the location after picking a result would leave coordinates that no longer
+  // match the text, so any edit clears the pick and the old results.
+  function editLocation(setter: (value: string) => void, value: string) {
+    setter(value);
+    setPicked(null);
+    searchMutation.reset();
+  }
+
+  function handleSearch() {
+    setPicked(null);
+    searchMutation.mutate({ city, region, country });
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!picked) {
+      return;
+    }
+    createMutation.mutate(
+      {
+        albumName: albumName.trim(),
+        cityName: picked.cityName,
+        regionName: picked.regionName,
+        regionCode: picked.regionCode,
+        countryName: picked.countryName,
+        lat: picked.lat,
+        lang: picked.lang,
+      },
+      { onSuccess: onCreated },
+    );
+  }
+
+  const results = searchMutation.data;
+
+  return (
+    <form onSubmit={handleSubmit} className="form-stack">
+      <label className="field">
+        Album name
+        <input
+          className="input"
+          value={albumName}
+          onChange={(e) => setAlbumName(e.target.value)}
+          required
+          maxLength={255}
+        />
+      </label>
+
+      <fieldset className="form-stack rounded-lg border border-gray-200 p-4">
+        <legend className="px-1 text-sm font-semibold text-gray-800">
+          Location
+        </legend>
+        <label className="field">
+          City
+          <input
+            className="input"
+            value={city}
+            onChange={(e) => editLocation(setCity, e.target.value)}
+            maxLength={100}
+          />
+        </label>
+        <label className="field">
+          State or region <span className="hint">(optional)</span>
+          <input
+            className="input"
+            value={region}
+            onChange={(e) => editLocation(setRegion, e.target.value)}
+            maxLength={100}
+          />
+        </label>
+        <label className="field">
+          Country
+          <input
+            className="input"
+            value={country}
+            onChange={(e) => editLocation(setCountry, e.target.value)}
+            maxLength={100}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={handleSearch}
+          disabled={!canSearch}
+        >
+          {searchMutation.isPending ? "Searching…" : "Search"}
+        </button>
+
+        {searchMutation.isError && (
+          <p role="alert" className="alert-error">
+            {errorMessage(searchMutation.error)}
+          </p>
+        )}
+
+        {results && results.length === 0 && (
+          <p className="text-sm text-gray-600">
+            No places found. Check the spelling, or try adding a state or
+            region.
+          </p>
+        )}
+
+        {results && results.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-gray-800">
+              Choose the right place:
+            </p>
+            <ul className="flex flex-col gap-2">
+              {results.map((candidate) => (
+                <li key={`${candidate.lat},${candidate.lang}`}>
+                  <button
+                    type="button"
+                    onClick={() => setPicked(candidate)}
+                    aria-pressed={picked === candidate}
+                    className="flex w-full items-center justify-between gap-3 rounded-md border border-gray-300 px-3 py-2 text-left text-sm hover:bg-gray-50 aria-[pressed=true]:border-blue-600 aria-[pressed=true]:bg-blue-50 aria-[pressed=true]:ring-2 aria-[pressed=true]:ring-blue-500/30"
+                  >
+                    <span>{candidate.displayName}</span>
+                    {picked === candidate && (
+                      <span className="shrink-0 text-xs font-semibold text-blue-700">
+                        Selected
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="hint">
+              Search results &copy;{" "}
+              <a
+                className="link"
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noreferrer"
+              >
+                OpenStreetMap contributors
+              </a>
+            </p>
+          </div>
+        )}
+      </fieldset>
+
+      {createMutation.isError && (
+        <p role="alert" className="alert-error">
+          {errorMessage(createMutation.error)}
+        </p>
+      )}
+
+      <button type="submit" className="btn-primary" disabled={!canCreate}>
+        {createMutation.isPending ? "Creating…" : "Create album"}
+      </button>
+      {!picked && (
+        <p className="hint -mt-2 text-center">
+          Search and choose a place to enable Create album.
+        </p>
+      )}
+    </form>
+  );
+}
