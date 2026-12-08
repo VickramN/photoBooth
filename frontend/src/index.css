@@ -1,6 +1,44 @@
 @import "tailwindcss";
 
-/* Tailwind's reset gives images max-width: 100%, which squashs Leaflet's map tiles. */
+/* Tailwind's reset gives images max-width: 100%, which squashes Leaflet's map tiles. */
 .leaflet-container img {
   max-width: none;
+}
+
+/* Basic, readable form styles shared by every form until the real design replaces them. */
+@layer components {
+  .page-center {
+    @apply flex min-h-dvh items-center justify-center bg-gray-50 p-4;
+  }
+  .card {
+    @apply w-full max-w-md rounded-xl bg-white p-6 shadow;
+  }
+  .form-stack {
+    @apply flex flex-col gap-4;
+  }
+  .field {
+    @apply flex flex-col gap-1 text-sm font-medium text-gray-800;
+  }
+  .input {
+    @apply rounded-md border border-gray-300 bg-white px-3 py-2 text-base font-normal text-gray-900 shadow-sm;
+    @apply focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 focus:outline-none;
+    @apply aria-[invalid=true]:border-red-500;
+  }
+  .hint {
+    @apply text-xs font-normal text-gray-500;
+  }
+  .btn-primary {
+    @apply rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-md border border-gray-300 bg-white px-4 py-2 font-medium text-gray-800 hover:bg-gray-50;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .alert-error {
+    @apply rounded-md bg-red-50 px-3 py-2 text-sm text-red-700;
+  }
+  .link {
+    @apply text-blue-700 underline hover:text-blue-900;
+  }
 }

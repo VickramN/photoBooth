@@ -6,6 +6,8 @@ const MESSAGES: Record<string, string> = {
   VALIDATION_FAILED: "Please check the highlighted fields.",
   NETWORK_ERROR: "Can't reach the server. Check your connection and try again.",
   CSRF_TOKEN_INVALID: "Your session needs a refresh. Please try again.",
+  GEOCODING_UNAVAILABLE:
+    "Location search is unavailable right now. Please try again in a moment",
 };
 
 export function errorMessage(error: unknown): string {

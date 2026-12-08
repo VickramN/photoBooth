@@ -3,6 +3,7 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { LoginPage } from "./pages/LoginPage";
 import { MapPage } from "./pages/MapPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { NewAlbumPage } from "./pages/NewAlbumPage";
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<RequireAuth />}>
         <Route path="/map" element={<MapPage />} />
+        <Route path="/albums/new" element={<NewAlbumPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/map" replace />} />
     </Routes>

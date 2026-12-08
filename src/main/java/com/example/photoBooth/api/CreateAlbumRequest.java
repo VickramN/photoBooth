@@ -21,7 +21,7 @@ public class CreateAlbumRequest {
     @Size(max = 255)
     private String countryName;
 
-    @Size(max = 225)
+    @Size(max = 255)
     private String regionName;
 
     @Size(max = 10)

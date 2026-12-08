@@ -16,3 +16,30 @@ export interface AlbumSummary {
 export function getAlbumSummaries(): Promise<AlbumSummary[]> {
   return apiFetch<AlbumSummary[]>("/albums/summary");
 }
+
+export interface CreateAlbumRequest {
+  albumName: string;
+  cityName: string;
+  regionName: string | null;
+  regionCode: string | null;
+  countryName: string;
+  lat: number;
+  lang: number;
+}
+
+export interface AlbumResponse {
+  id: string;
+  albumName: string;
+  cityName: string;
+  regionName: string | null;
+  regionCode: string | null;
+  countryName: string;
+  lat: number;
+  lang: number;
+}
+
+export function createAlbum(
+  request: CreateAlbumRequest,
+): Promise<AlbumResponse> {
+  return apiFetch<AlbumResponse>("/albums", { method: "POST", body: request });
+}
