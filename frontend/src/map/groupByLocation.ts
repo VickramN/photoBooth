@@ -1,0 +1,30 @@
+import type { AlbumSummary } from "../api/albums";
+
+export interface LocationGroup {
+  key: string;
+  lat: number;
+  lng: number;
+  albums: AlbumSummary[];
+}
+
+// Albums created from the same location search result have exactly the same coordinates,
+// so they would sit on top of each other as seperate pins. Grouping them gives one pin
+export function groupByLocation(albums: AlbumSummary[]): LocationGroup[] {
+  const groups = new Map<string, LocationGroup>();
+
+  for (const album of albums) {
+    const key = `${album.lat},${album.lang}`;
+    const group = groups.get(key);
+    if (group) {
+      group.albums.push(album);
+    } else {
+      groups.set(key, {
+        key,
+        lat: album.lat,
+        lng: album.lang,
+        albums: [album],
+      });
+    }
+  }
+  return [...groups.values()];
+}

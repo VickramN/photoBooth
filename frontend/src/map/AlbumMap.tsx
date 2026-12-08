@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import {
   MapContainer,
@@ -8,11 +8,15 @@ import {
   ZoomControl,
   useMap,
 } from "react-leaflet";
+import MarkerClusterGroup from "react-leaflet-cluster";
 import "leaflet/dist/leaflet.css";
+import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
+import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
 import type { AlbumSummary } from "../api/albums";
+import { groupByLocation } from "./groupByLocation";
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY;
 const TILE_URL = `https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
@@ -93,6 +97,8 @@ function LimitView() {
   return null;
 }
 export function AlbumMap({ albums }: { albums: AlbumSummary[] }) {
+  const groups = useMemo(() => groupByLocation(albums), [albums]);
+
   return (
     <div className="relative h-full w-full">
       <MapContainer
@@ -114,21 +120,29 @@ export function AlbumMap({ albums }: { albums: AlbumSummary[] }) {
         <ZoomControl position="topright" />
         <LimitView />
         <FitToAlbums albums={albums} />
-        {albums.map((album) => (
-          <Marker
-            key={album.id}
-            position={[album.lat, album.lang]}
-            icon={pinIcon}
-          >
-            <Popup>
-              <strong>{album.albumName}</strong>
-              <br />
-              {[album.cityName, album.regionName, album.countryName]
-                .filter(Boolean)
-                .join(", ")}
-            </Popup>
-          </Marker>
-        ))}
+        <MarkerClusterGroup chunkedLoading showCoverageOnHover={true}>
+          {groups.map((group) => (
+            <Marker
+              key={group.key}
+              position={[group.lat, group.lng]}
+              icon={pinIcon}
+            >
+              <Popup>
+                <ul>
+                  {group.albums.map((album) => (
+                    <li key={album.id}>
+                      <strong>{album.albumName}</strong>
+                      <br />
+                      {[album.cityName, album.regionName, album.countryName]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </li>
+                  ))}
+                </ul>
+              </Popup>
+            </Marker>
+          ))}
+        </MarkerClusterGroup>
       </MapContainer>
       <MapTilerLogo />
     </div>
