@@ -20,8 +20,8 @@ export function getAlbumSummaries(): Promise<AlbumSummary[]> {
 export interface CreateAlbumRequest {
   albumName: string;
   cityName: string;
-  regionname: string;
-  regionCode: string;
+  regionName: string | null;
+  regionCode: string | null;
   countryName: string;
   lat: number;
   lang: number;
