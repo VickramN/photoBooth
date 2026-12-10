@@ -9,6 +9,7 @@ import com.example.photoBooth.service.ImageService;
 import com.example.photoBooth.service.ImageUploadResult;
 import com.example.photoBooth.service.UploadError;
 import com.example.photoBooth.security.JwtService;
+import com.example.photoBooth.security.RateLimitedException;
 import com.example.photoBooth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,13 +134,14 @@ class ImageControllerTest {
                 MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg",
                                 "fake-image-bytes".getBytes());
                 when(imageService.create(eq(ALBUM_ID), any(), eq(OWNER_ID)))
-                                .thenReturn(new ImageUploadResult.Failure(UploadError.RATE_LIMITED));
+                                .thenThrow(new RateLimitedException(120));
 
                 mockMvc.perform(multipart("/albums/" + ALBUM_ID + "/images")
                                 .file(file)
                                 .with(user(principal()))
                                 .with(csrf()))
                                 .andExpect(status().isTooManyRequests())
+                                .andExpect(header().string("Retry-After", "120"))
                                 .andExpect(jsonPath("$.error").value("RATE_LIMITED"));
         }
 

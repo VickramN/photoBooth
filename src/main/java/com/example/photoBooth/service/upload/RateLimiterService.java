@@ -1,10 +1,11 @@
 package com.example.photoBooth.service.upload;
 
 import com.example.photoBooth.config.UploadProperties;
+import com.example.photoBooth.security.RateLimitedException;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.BucketConfiguration;
-import io.github.bucket4j.Refill;
+import io.github.bucket4j.ConsumptionProbe;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -25,15 +26,21 @@ public class RateLimiterService {
         this.uploadProperties = uploadProperties;
     }
 
-    public boolean tryConsumeUploadToken(UUID userId) {
-        Bucket bucket = bucketFor(userId);
-        return bucket.tryConsume(1);
+    /**
+     * Spends one upload token, or throws with how long to wait if the hourly or
+     * daily limit is used up.
+     */
+    public void consumeUploadToken(UUID userId) {
+        ConsumptionProbe probe = bucketFor(userId).tryConsumeAndReturnRemaining(1);
+        if (!probe.isConsumed()) {
+            throw new RateLimitedException(toSeconds(probe.getNanosToWaitForRefill()));
+        }
     }
 
-    // Gives back a token consumed by tryConsumeUploadToken, for failures that
+    // Gives back a token consumed by consumeUploadToken, for failures that
     // are the server's fault (e.g. the AV scanner being unreachable) rather
     // than the user's -- so an infrastructure outage doesn't burn through
-    // someone's hourly quota. addTokens won't exceed the bucket's capacity.
+    // someone's quota. addTokens won't exceed either limit's capacity.
     public void refundUploadToken(UUID userId) {
         bucketFor(userId).addTokens(1);
     }
@@ -44,9 +51,21 @@ public class RateLimiterService {
     }
 
     private Supplier<BucketConfiguration> configSupplier() {
-        int maxPerHour = uploadProperties.getRateLimit().getMaxPerHour();
+        UploadProperties.RateLimit limits = uploadProperties.getRateLimit();
         return () -> BucketConfiguration.builder()
-                .addLimit(Bandwidth.classic(maxPerHour, Refill.intervally(maxPerHour, Duration.ofHours(1))))
+                .addLimit(Bandwidth.builder()
+                        .capacity(limits.getMaxPerHour())
+                        .refillIntervally(limits.getMaxPerHour(), Duration.ofHours(1))
+                        .build())
+                .addLimit(Bandwidth.builder()
+                        .capacity(limits.getMaxPerDay())
+                        .refillIntervally(limits.getMaxPerDay(), Duration.ofDays(1))
+                        .build())
                 .build();
+    }
+
+    // Round up, so a wait of 0.3 seconds is reported as 1 rather than 0.
+    private static long toSeconds(long nanos) {
+        return Math.max(1, (nanos + 999_999_999L) / 1_000_000_000L);
     }
 }

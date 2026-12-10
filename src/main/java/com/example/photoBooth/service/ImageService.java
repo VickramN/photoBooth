@@ -7,6 +7,7 @@ import com.example.photoBooth.entity.Image;
 import com.example.photoBooth.event.StorageObjectsDeletedEvent;
 import com.example.photoBooth.repository.AlbumRepository;
 import com.example.photoBooth.repository.ImageRepository;
+import com.example.photoBooth.security.RateLimitedException;
 import com.example.photoBooth.service.upload.ClamAvClient;
 import com.example.photoBooth.service.upload.ClamAvUnavailableException;
 import com.example.photoBooth.service.upload.ContentTypeValidator;
@@ -84,9 +85,11 @@ public class ImageService {
             return new ImageUploadResult.Failure(UploadError.ALBUM_NOT_FOUND);
         }
 
-        if (!rateLimiterService.tryConsumeUploadToken(ownerId)) {
+        try {
+            rateLimiterService.consumeUploadToken(ownerId);
+        } catch (RateLimitedException e) {
             logger.warn("Upload rate limit exceeded for owner {}", ownerId);
-            return new ImageUploadResult.Failure(UploadError.RATE_LIMITED);
+            throw e;
         }
 
         byte[] originalBytes;
