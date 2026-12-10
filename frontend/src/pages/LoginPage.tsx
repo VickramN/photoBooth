@@ -25,38 +25,51 @@ export function LoginPage() {
   }
 
   return (
-    <main>
-      <h1>Log in</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Username
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            required
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        {loginMutation.isError && (
-          <p role="alert">{errorMessage(loginMutation.error)}</p>
-        )}
-        <button type="submit" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? "Logging in…" : "Log in"}
-        </button>
-      </form>
-      <p>
-        No account? <Link to="/register">Register</Link>
-      </p>
+    <main className="page-center">
+      <div className="card">
+        <h1 className="mb-4 text-2xl font-semibold">Log in</h1>
+        <form onSubmit={handleSubmit} className="form-stack">
+          <label className="field">
+            Username
+            <input
+              className="input"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </label>
+          <label className="field">
+            Password
+            <input
+              className="input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          {loginMutation.isError && (
+            <p role="alert" className="alert-error">
+              {errorMessage(loginMutation.error)}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={loginMutation.isPending}
+          >
+            {loginMutation.isPending ? "Logging in…" : "Log in"}
+          </button>
+        </form>
+        <p className="mt-4 text-center text-sm text-gray-600">
+          No account?{" "}
+          <Link to="/register" className="link">
+            Register
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }
