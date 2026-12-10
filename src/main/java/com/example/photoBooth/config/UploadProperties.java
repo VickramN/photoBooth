@@ -35,7 +35,8 @@ public class UploadProperties {
     }
 
     public static class RateLimit {
-        private int maxPerHour = 100;
+        private int maxPerHour = 500;
+        private int maxPerDay = 2000;
 
         public int getMaxPerHour() {
             return maxPerHour;
@@ -43,6 +44,14 @@ public class UploadProperties {
 
         public void setMaxPerHour(int maxPerHour) {
             this.maxPerHour = maxPerHour;
+        }
+
+        public int getMaxPerDay() {
+            return maxPerDay;
+        }
+
+        public void setMaxPerDay(int maxPerDay) {
+            this.maxPerDay = maxPerDay;
         }
     }
 

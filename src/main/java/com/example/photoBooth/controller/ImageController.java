@@ -65,7 +65,6 @@ public class ImageController {
         ImageUploadResult.Failure failure = (ImageUploadResult.Failure) result;
         throw switch (failure.error()) {
             case ALBUM_NOT_FOUND -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.ALBUM_NOT_FOUND);
-            case RATE_LIMITED -> new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED);
             case FILE_TOO_LARGE -> new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.FILE_TOO_LARGE);
             case INVALID_IMAGE_TYPE -> new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE_TYPE);
             case INFECTED_FILE -> new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.INFECTED_FILE);

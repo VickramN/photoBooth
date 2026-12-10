@@ -8,6 +8,7 @@ import com.example.photoBooth.event.StorageObjectsDeletedEvent;
 import com.example.photoBooth.config.UploadProperties;
 import com.example.photoBooth.repository.AlbumRepository;
 import com.example.photoBooth.repository.ImageRepository;
+import com.example.photoBooth.security.RateLimitedException;
 import com.example.photoBooth.service.upload.ClamAvClient;
 import com.example.photoBooth.service.upload.ClamAvUnavailableException;
 import com.example.photoBooth.service.upload.ContentTypeValidator;
@@ -33,8 +34,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ImageServiceTest {
 
-
-
     private static final UUID OWNER_ID = UUID.randomUUID();
     private static final UUID OTHER_OWNER_ID = UUID.randomUUID();
     private static final UUID ALBUM_ID = UUID.randomUUID();
@@ -58,7 +57,7 @@ class ImageServiceTest {
     private ClamAvClient clamAvClient;
     @Mock
     private PresignedUrlService presignedUrlService;
-    @Mock 
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private ImageService imageService;
@@ -85,7 +84,6 @@ class ImageServiceTest {
     }
 
     private void stubHappyPathUpToContentType(byte[] originalBytes) {
-        when(rateLimiterService.tryConsumeUploadToken(OWNER_ID)).thenReturn(true);
         when(contentTypeValidator.isAllowedImage(originalBytes)).thenReturn(true);
     }
 
@@ -122,7 +120,8 @@ class ImageServiceTest {
         ImageUploadResult result = imageService.create(MISSING_ALBUM_ID, file, OWNER_ID);
 
         assertEquals(new ImageUploadResult.Failure(UploadError.ALBUM_NOT_FOUND), result);
-        verifyNoInteractions(rateLimiterService, contentTypeValidator, imageReencoder, clamAvClient, imageStorageService);
+        verifyNoInteractions(rateLimiterService, contentTypeValidator, imageReencoder, clamAvClient,
+                imageStorageService);
     }
 
     @Test
@@ -136,15 +135,13 @@ class ImageServiceTest {
     }
 
     @Test
-    void createShouldFailWithRateLimitedWhenLimiterDenies() throws Exception {
+    void createShouldThrowRateLimitedWhenLimiterDenies() {
         Album album = ownedAlbum(ALBUM_ID, OWNER_ID);
         MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg", "bytes".getBytes());
         when(albumRepository.findByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(album));
-        when(rateLimiterService.tryConsumeUploadToken(OWNER_ID)).thenReturn(false);
+        doThrow(new RateLimitedException(120)).when(rateLimiterService).consumeUploadToken(OWNER_ID);
 
-        ImageUploadResult result = imageService.create(ALBUM_ID, file, OWNER_ID);
-
-        assertEquals(new ImageUploadResult.Failure(UploadError.RATE_LIMITED), result);
+        assertThrows(RateLimitedException.class, () -> imageService.create(ALBUM_ID, file, OWNER_ID));
         verifyNoInteractions(contentTypeValidator, imageReencoder, clamAvClient, imageStorageService);
     }
 
@@ -154,7 +151,6 @@ class ImageServiceTest {
         byte[] oversized = new byte[11];
         MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg", oversized);
         when(albumRepository.findByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(album));
-        when(rateLimiterService.tryConsumeUploadToken(OWNER_ID)).thenReturn(true);
 
         UploadProperties tinyLimitProperties = new UploadProperties();
         tinyLimitProperties.setMaxFileSizeBytes(10L);
@@ -174,7 +170,6 @@ class ImageServiceTest {
         byte[] originalBytes = "not-an-image".getBytes();
         MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg", originalBytes);
         when(albumRepository.findByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(album));
-        when(rateLimiterService.tryConsumeUploadToken(OWNER_ID)).thenReturn(true);
         when(contentTypeValidator.isAllowedImage(originalBytes)).thenReturn(false);
 
         ImageUploadResult result = imageService.create(ALBUM_ID, file, OWNER_ID);
@@ -289,7 +284,7 @@ class ImageServiceTest {
         verifyNoInteractions(imageStorageService);
     }
 
-    @Test 
+    @Test
     void deleteByAlbumIdAndImageIdShouldReturnFalseWhenImageMissing() {
         when(albumRepository.existsByIdAndOwner_Id(ALBUM_ID, OTHER_OWNER_ID)).thenReturn(true);
         when(imageRepository.findById(MISSING_IMAGE_ID)).thenReturn(Optional.empty());
