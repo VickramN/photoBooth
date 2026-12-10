@@ -51,10 +51,11 @@ export function RegisterForm() {
 
   return (
     <>
-      <form onSubmit={handleSubmit}>
-        <label>
+      <form onSubmit={handleSubmit} className="form-stack">
+        <label className="field">
           Username
           <input
+            className="input"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
@@ -65,11 +66,12 @@ export function RegisterForm() {
             aria-invalid={"username" in serverFields}
           />
         </label>
-        <small>{FIELD_HINTS.username}</small>
+        <small className="hint -mt-3">{FIELD_HINTS.username}</small>
 
-        <label>
+        <label className="field">
           Password
           <input
+            className="input"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -80,11 +82,12 @@ export function RegisterForm() {
             aria-invalid={"password" in serverFields}
           />
         </label>
-        <small>{FIELD_HINTS.password}</small>
+        <small className="hint -mt-3">{FIELD_HINTS.password}</small>
 
-        <label>
+        <label className="field">
           Confirm password
           <input
+            className="input"
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -94,17 +97,26 @@ export function RegisterForm() {
           />
         </label>
 
-        {mismatch && <p role="alert">Passwords don't match.</p>}
+        {mismatch && (
+          <p role="alert" className="alert-error">
+            Passwords don't match.
+          </p>
+        )}
         {registerMutation.isError && (
-          <p role="alert">{errorMessage(registerMutation.error)}</p>
+          <p role="alert" className="alert-error">
+            {errorMessage(registerMutation.error)}
+          </p>
         )}
 
-        <button type="submit" disabled={isPending}>
+        <button type="submit" className="btn-primary" disabled={isPending}>
           {isPending ? "Creating account…" : "Create account"}
         </button>
       </form>
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
+      <p className="mt-4 text-center text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link to="/login" className="link">
+          Log in
+        </Link>
       </p>
     </>
   );

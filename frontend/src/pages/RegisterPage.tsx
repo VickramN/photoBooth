@@ -10,9 +10,11 @@ export function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1 className="text-2xl font-semibold">Create an account</h1>
-      <RegisterForm />
+    <main className="page-center">
+      <div className="card">
+        <h1 className="mb-4 text-2xl font-semibold">Create an account</h1>
+        <RegisterForm />
+      </div>
     </main>
   );
 }
