@@ -4,6 +4,10 @@ import type { AlbumResponse } from "../api/albums";
 import { errorMessage } from "../api/errorMessages";
 import { searchLocations, type LocationCandidate } from "../api/locations";
 import { useCreateAlbum } from "../albums/useAlbums";
+import type { SkippedFile } from "../upload/fileCheck";
+import { useUploadQueue } from "../upload/useUploadQueue";
+import { ImageDropzone } from "./ImageDropzone";
+import { UploadProgress } from "./UploadProgress";
 
 interface CreateAlbumFormProps {
   onCreated: (album: AlbumResponse) => void;
@@ -15,6 +19,10 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
   const [region, setRegion] = useState("");
   const [country, setCountry] = useState("");
   const [picked, setPicked] = useState<LocationCandidate | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [skippedPhotos, setSkippedPhotos] = useState<SkippedFile[]>([]);
+  const [createdAlbum, setCreatedAlbum] = useState<AlbumResponse | null>(null);
+  const uploads = useUploadQueue();
 
   const searchMutation = useMutation({ mutationFn: searchLocations });
   const createMutation = useCreateAlbum();
@@ -52,11 +60,44 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
         lat: picked.lat,
         lang: picked.lang,
       },
-      { onSuccess: onCreated },
+      {
+        onSuccess: (album) => {
+          if (photos.length === 0) {
+            onCreated(album);
+            return;
+          }
+          // The album exists now, so the photos have an id to upload to.
+          setCreatedAlbum(album);
+          uploads.start(album.id, photos);
+        },
+      },
     );
   }
 
   const results = searchMutation.data;
+
+  if (createdAlbum) {
+    return (
+      <div className="form-stack">
+        <p className="text-sm text-gray-800">
+          <strong>{createdAlbum.albumName}</strong> was created.
+        </p>
+        <UploadProgress
+          summary={uploads.summary}
+          pausedUntil={uploads.pausedUntil}
+          onRetry={uploads.retryFailed}
+        />
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={!uploads.summary.finished}
+          onClick={() => onCreated(createdAlbum)}
+        >
+          {uploads.summary.finished ? "Done" : "Uploading…"}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="form-stack">
@@ -162,6 +203,15 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
           </div>
         )}
       </fieldset>
+
+      <ImageDropzone
+        files={photos}
+        skipped={skippedPhotos}
+        onChange={(files, skipped) => {
+          setPhotos(files);
+          setSkippedPhotos(skipped);
+        }}
+      />
 
       {createMutation.isError && (
         <p role="alert" className="alert-error">
