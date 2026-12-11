@@ -1,7 +1,9 @@
-import { Link, useNavigate } from "react-router";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useAlbumSummaries } from "../albums/useAlbums";
 import { errorMessage } from "../api/errorMessages";
 import { useLogout, useProfile } from "../auth/useAuth";
+import { CreateAlbumDialog } from "../components/CreateAlbumDialog";
 import { AlbumMap } from "../map/AlbumMap";
 
 export function MapPage() {
@@ -9,6 +11,7 @@ export function MapPage() {
   const { data: albums, isPending, isError, error } = useAlbumSummaries();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
 
   return (
     <main className="relative h-dvh w-full">
@@ -21,9 +24,6 @@ export function MapPage() {
           <p className="text-sm text-red-700">{errorMessage(error)}</p>
         )}
         {albums?.length === 0 && <p className="text-sm">No albums yet.</p>}
-        <Link to="/albums/new" className="mt-2 block text-sm underline">
-          NEw Album
-        </Link>
         <button
           className="mt-2 text-sm underline"
           onClick={() =>
@@ -36,6 +36,28 @@ export function MapPage() {
           Log out
         </button>
       </div>
+
+      {/* Sits above Leaflet's attribution text in the bottom-right corner, which must stay visible. */}
+      <button
+        type="button"
+        onClick={() => setCreating(true)}
+        aria-label="New album"
+        className="absolute right-4 bottom-10 z-[1000] flex h-10 w-10 items-center justify-center rounded-md bg-[#E0DFD5] text-gunmetal hover:bg-sand-dark"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="h-6 w-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+
+      <CreateAlbumDialog open={creating} onClose={() => setCreating(false)} />
     </main>
   );
 }
