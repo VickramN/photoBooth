@@ -5,6 +5,14 @@
   max-width: none;
 }
 
+@theme {
+  --color-sand: #e0dfd5;
+  --color-sand-dark: #d2d1c5;
+  --color-gunmetal: #313638;
+  --color-vibrant-coral: #ef6461;
+  --color-platinum: #e8e9eb;
+}
+
 /* Basic, readable form styles shared by every form until the real design replaces them. */
 @layer components {
   .page-center {
