@@ -110,3 +110,35 @@ export async function apiFetch<T>(
   }
   throw error;
 }
+
+export async function apiUpload<T>(
+  path: string,
+  formData: FormData,
+  isRetry = false,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    [CSRF_HEADER]: isRetry ? await fetchCsrfToken() : await csrfToken(),
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: formData,
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR");
+  }
+
+  if (response.ok) {
+    return (await response.json()) as T;
+  }
+
+  const error = await toApiError(response);
+  if (error.code === "CSRF_TOKEN_INVALID" && !isRetry) {
+    return apiUpload<T>(path, formData, true);
+  }
+  throw error;
+}
