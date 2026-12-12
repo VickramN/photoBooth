@@ -12,6 +12,9 @@ function album(id: string, lat: number, lang: number): AlbumSummary {
     countryName: "Country",
     lat,
     lang,
+    tripStartDate: null,
+    tripEndDate: null,
+    createdAt: "2026-01-01T00:00:00Z",
     imageCount: 0,
     coverUrl: null,
   };

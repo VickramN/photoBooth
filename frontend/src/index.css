@@ -5,6 +5,11 @@
   max-width: none;
 }
 
+/* The date input's calendar icon is a button, so show the pointer hand over it. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
 @theme {
   --color-sand: #e0dfd5;
   --color-sand-dark: #d2d1c5;

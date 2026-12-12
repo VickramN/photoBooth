@@ -9,6 +9,9 @@ export interface AlbumSummary {
   countryName: string;
   lat: number;
   lang: number;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
+  createdAt: string;
   imageCount: number;
   coverUrl: string | null;
 }
@@ -25,6 +28,8 @@ export interface CreateAlbumRequest {
   countryName: string;
   lat: number;
   lang: number;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
 }
 
 export interface AlbumResponse {
@@ -36,6 +41,9 @@ export interface AlbumResponse {
   countryName: string;
   lat: number;
   lang: number;
+  tripStartDate: string | null;
+  tripEndDate: string | null;
+  createdAt: string;
 }
 
 export function createAlbum(

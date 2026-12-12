@@ -1,6 +1,7 @@
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { AlbumResponse } from "../api/albums";
+import { ApiError } from "@/api/client";
 import { errorMessage } from "../api/errorMessages";
 import { searchLocations, type LocationCandidate } from "../api/locations";
 import { useCreateAlbum } from "../albums/useAlbums";
@@ -8,6 +9,7 @@ import type { SkippedFile } from "../upload/fileCheck";
 import { useUploadQueue } from "../upload/useUploadQueue";
 import { ImageDropzone } from "./ImageDropzone";
 import { UploadProgress } from "./UploadProgress";
+import { readCapturedate, suggestTripDates } from "@/upload/photoDates";
 
 interface CreateAlbumFormProps {
   onCreated: (album: AlbumResponse) => void;
@@ -22,6 +24,11 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [skippedPhotos, setSkippedPhotos] = useState<SkippedFile[]>([]);
   const [createdAlbum, setCreatedAlbum] = useState<AlbumResponse | null>(null);
+  const [tripStart, setTripStart] = useState("");
+  const [tripEnd, setTripEnd] = useState("");
+  const [datesEditedByUser, setDatesEditedByUser] = useState(false);
+  const [datesFromPhotos, setDatesFromPhotos] = useState(false);
+  const dateReadRef = useRef(0);
   const uploads = useUploadQueue();
 
   const searchMutation = useMutation({ mutationFn: searchLocations });
@@ -29,15 +36,51 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
 
   const canSearch =
     city.trim() !== "" && country.trim() !== "" && !searchMutation.isPending;
-  const canCreate =
-    albumName.trim() !== "" && picked !== null && !createMutation.isPending;
+  const tripDatesError =
+    tripEnd === ""
+      ? null
+      : tripStart === ""
+        ? "Add a start, or clear the end date."
+        : null;
 
+  const serverDatesError =
+    createMutation.error instanceof ApiError &&
+    createMutation.error.fields?.tripDatesValid !== undefined;
+
+  const canCreate =
+    albumName.trim() !== "" &&
+    picked !== null &&
+    tripDatesError === null &&
+    !createMutation.isPending;
   // Editing the location after picking a result would leave coordinates that no longer
   // match the text, so any edit clears the pick and the old results.
   function editLocation(setter: (value: string) => void, value: string) {
     setter(value);
     setPicked(null);
     searchMutation.reset();
+  }
+
+  async function suggestDatesFromPhotos(files: File[]) {
+    if (datesEditedByUser) {
+      return;
+    }
+
+    const readId = ++dateReadRef.current;
+    const captureDates = await Promise.all(files.map(readCapturedate));
+    if (readId !== dateReadRef.current) {
+      return;
+    }
+
+    const suggestion = suggestTripDates(captureDates);
+    setTripStart(suggestion.start ?? "");
+    setTripEnd(suggestion.end ?? "");
+    setDatesFromPhotos(suggestion.start !== null);
+  }
+
+  function editTripDates(setter: (value: string) => void, value: string) {
+    setter(value);
+    setDatesEditedByUser(true);
+    setDatesFromPhotos(false);
   }
 
   function handleSearch() {
@@ -59,6 +102,8 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
         countryName: picked.countryName,
         lat: picked.lat,
         lang: picked.lang,
+        tripStartDate: tripStart === "" ? null : tripStart,
+        tripEndDate: tripEnd === "" ? null : tripEnd,
       },
       {
         onSuccess: (album) => {
@@ -210,8 +255,48 @@ export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
         onChange={(files, skipped) => {
           setPhotos(files);
           setSkippedPhotos(skipped);
+          void suggestDatesFromPhotos(files);
         }}
       />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-semibold text-gray-800">
+          Trip dates <span className="hint">(optional)</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="field">
+            Start
+            <input
+              type="date"
+              className="input"
+              value={tripStart}
+              onChange={(e) => editTripDates(setTripStart, e.target.value)}
+              aria-invalid={tripDatesError !== null || serverDatesError}
+            />
+          </label>
+          <label className="field">
+            End
+            <input
+              type="date"
+              className="input"
+              value={tripEnd}
+              min={tripStart || undefined}
+              onChange={(e) => editTripDates(setTripEnd, e.target.value)}
+              aria-invalid={tripDatesError !== null || serverDatesError}
+            />
+          </label>
+        </div>
+        {datesFromPhotos && (
+          <p className="hint">
+            Filled in from when your photos were taken. Change them if they're
+            off.
+          </p>
+        )}
+        {tripDatesError && (
+          <p role="alert" className="alert-error">
+            {tripDatesError}
+          </p>
+        )}
+      </fieldset>
 
       {createMutation.isError && (
         <p role="alert" className="alert-error">
