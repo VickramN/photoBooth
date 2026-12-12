@@ -1,5 +1,10 @@
 package com.example.photoBooth.api;
 
+import java.time.LocalDate;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -37,6 +42,10 @@ public class CreateAlbumRequest {
     @DecimalMin("-180.0")
     @DecimalMax("180.0")
     private Double lang;
+
+    private LocalDate tripStartDate;
+
+    private LocalDate tripEndDate;
 
     public CreateAlbumRequest() {
     }
@@ -79,6 +88,31 @@ public class CreateAlbumRequest {
 
     public void setLang(Double lang) {
         this.lang = lang;
+    }
+
+    public LocalDate getTripStartDate() {
+        return tripStartDate;
+    }
+
+    public void setTripStartDate(LocalDate tripStartDate) {
+        this.tripStartDate = tripStartDate;
+    }
+
+    public LocalDate getTripEndDate() {
+        return tripEndDate;
+    }
+
+    public void setTripEndDate(LocalDate tripEndDate) {
+        this.tripEndDate = tripEndDate;
+    }
+
+    @AssertTrue(message = "end date requires a start date and must not be before it")
+    @JsonIgnore
+    public boolean isTripDatesValid() {
+        if (tripEndDate == null) {
+            return true;
+        }
+        return tripStartDate != null && !tripEndDate.isBefore(tripStartDate);
     }
 
     public String getRegionName() {

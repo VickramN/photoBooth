@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -531,5 +532,99 @@ class AlbumControllerTest {
                                 .andExpect(jsonPath("$.error").value("CSRF_TOKEN_INVALID"));
 
                 verifyNoInteractions(albumService);
+        }
+
+        @Test
+        void createAlbumShouldPassTripDatesThrough() throws Exception {
+                Album savedAlbum = new Album();
+                savedAlbum.setId(ALBUM_ID);
+                savedAlbum.setAlbumName("Busan Trip");
+                savedAlbum.setTripStartDate(LocalDate.of(2026, 5, 3));
+                savedAlbum.setTripEndDate(LocalDate.of(2026, 5, 10));
+                when(albumService.create(any(Album.class), eq(OWNER_ID))).thenReturn(savedAlbum);
+
+                mockMvc.perform(post("/albums")
+                                .with(user(principal()))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"albumName":"Busan Trip","cityName":"Busan","countryName":"South Korea",
+                                                 "lat":35.1796,"lang":129.0756,
+                                                 "tripStartDate":"2026-05-03","tripEndDate":"2026-05-10"}
+                                                """))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.tripStartDate").value("2026-05-03"))
+                                .andExpect(jsonPath("$.tripEndDate").value("2026-05-10"));
+
+                ArgumentCaptor<Album> captor = ArgumentCaptor.forClass(Album.class);
+                verify(albumService).create(captor.capture(), eq(OWNER_ID));
+                assertEquals(LocalDate.of(2026, 5, 3), captor.getValue().getTripStartDate());
+                assertEquals(LocalDate.of(2026, 5, 10), captor.getValue().getTripEndDate());
+        }
+
+        @Test
+        void createAlbumShouldAcceptStartDateWithoutEndDate() throws Exception {
+                Album savedAlbum = new Album();
+                savedAlbum.setId(ALBUM_ID);
+                when(albumService.create(any(Album.class), eq(OWNER_ID))).thenReturn(savedAlbum);
+
+                mockMvc.perform(post("/albums")
+                                .with(user(principal()))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"albumName":"Day Trip","cityName":"Busan","countryName":"South Korea",
+                                                 "lat":35.1796,"lang":129.0756,"tripStartDate":"2026-05-03"}
+                                                """))
+                                .andExpect(status().isCreated());
+        }
+
+        @Test
+        void createAlbumShouldRejectEndDateBeforeStartDate() throws Exception {
+                mockMvc.perform(post("/albums")
+                                .with(user(principal()))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"albumName":"Busan Trip","cityName":"Busan","countryName":"South Korea",
+                                                 "lat":35.1796,"lang":129.0756,
+                                                 "tripStartDate":"2026-05-10","tripEndDate":"2026-05-03"}
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"))
+                                .andExpect(jsonPath("$.fields.tripDatesValid").exists());
+
+                verifyNoInteractions(albumService);
+        }
+
+        @Test
+        void createAlbumShouldRejectEndDateWithoutStartDate() throws Exception {
+                mockMvc.perform(post("/albums")
+                                .with(user(principal()))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {"albumName":"Busan Trip","cityName":"Busan","countryName":"South Korea",
+                                                 "lat":35.1796,"lang":129.0756,"tripEndDate":"2026-05-10"}
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.fields.tripDatesValid").exists());
+
+                verifyNoInteractions(albumService);
+        }
+
+        @Test
+        void getAlbumSummariesShouldIncludeTripDates() throws Exception {
+                Album album = new Album();
+                album.setId(ALBUM_ID);
+                album.setAlbumName("Busan Trip");
+                album.setTripStartDate(LocalDate.of(2026, 5, 3));
+                album.setTripEndDate(LocalDate.of(2026, 5, 10));
+                when(albumService.findAll(OWNER_ID)).thenReturn(List.of(album));
+
+                mockMvc.perform(get("/albums/summary").with(user(principal())))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].tripStartDate").value("2026-05-03"))
+                                .andExpect(jsonPath("$[0].tripEndDate").value("2026-05-10"));
         }
 }

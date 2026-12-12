@@ -36,7 +36,7 @@ public class AlbumService {
 
     public List<Album> findAll(UUID ownerId) {
         logger.info("Fetching all albums for owner {}", ownerId);
-        return albumRepository.findByOwner_Id(ownerId);
+        return albumRepository.findByOwner_IdOrderByCreatedAtDesc(ownerId);
     }
 
     public List<Album> findByCityName(String cityName, UUID ownerId) {

@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public interface AlbumRepository extends JpaRepository<Album, UUID> {
 
-    List<Album> findByOwner_Id(UUID ownerId);
+    List<Album> findByOwner_IdOrderByCreatedAtDesc(UUID ownerId);
 
     List<Album> findByOwner_IdAndCityNameIgnoreCase(UUID ownerId, String cityName);
 

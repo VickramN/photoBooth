@@ -57,13 +57,13 @@ class AlbumServiceTest {
         album.setCityName("Oswego");
         album.setCountryName("USA");
 
-        when(albumRepository.findByOwner_Id(OWNER_ID)).thenReturn(List.of(album));
+        when(albumRepository.findByOwner_IdOrderByCreatedAtDesc(OWNER_ID)).thenReturn(List.of(album));
 
         List<Album> result = albumService.findAll(OWNER_ID);
 
         assertEquals(1, result.size());
         assertEquals("Test Album", result.get(0).getAlbumName());
-        verify(albumRepository).findByOwner_Id(OWNER_ID);
+        verify(albumRepository).findByOwner_IdOrderByCreatedAtDesc(OWNER_ID);
     }
 
     @Test
