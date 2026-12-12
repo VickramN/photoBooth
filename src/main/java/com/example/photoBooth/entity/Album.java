@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +39,12 @@ public class Album {
     // I chose to abbreviate longitude as lang, if any future engineer's that are
     // not me work on this; Just deal with it idk
 
+    @Column(name = "trip_start_date")
+    private LocalDate tripStartDate;
+
+    @Column(name = "trip_end_date")
+    private LocalDate tripEndDate;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     @JsonIgnore
@@ -50,7 +57,7 @@ public class Album {
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant created_at;
+    private Instant createdAt;
 
     public Album() {
     }
@@ -129,6 +136,22 @@ public class Album {
 
     }
 
+    public LocalDate getTripStartDate() {
+        return tripStartDate;
+    }
+
+    public void setTripStartDate(LocalDate tripStartDate) {
+        this.tripStartDate = tripStartDate;
+    }
+
+    public LocalDate getTripEndDate() {
+        return tripEndDate;
+    }
+
+    public void setTripEndDate(LocalDate tripEndDate) {
+        this.tripEndDate = tripEndDate;
+    }
+
     public User getOwner() {
         return owner;
     }
@@ -142,7 +165,7 @@ public class Album {
     }
 
     public Instant getCreatedAt() {
-        return created_at;
+        return createdAt;
     }
 
     public void setRegionName(String regionName) {

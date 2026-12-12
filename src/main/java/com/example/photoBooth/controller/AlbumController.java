@@ -46,6 +46,9 @@ public class AlbumController {
                 album.getCountryName(),
                 album.getLat(),
                 album.getLang(),
+                album.getTripStartDate(),
+                album.getTripEndDate(),
+                album.getCreatedAt(),
                 album.getImages().stream().map(imageService::toResponse).toList());
     }
 
@@ -62,6 +65,9 @@ public class AlbumController {
                 album.getCountryName(),
                 album.getLat(),
                 album.getLang(),
+                album.getTripStartDate(),
+                album.getTripEndDate(),
+                album.getCreatedAt(),
                 images.size(),
                 coverUrl);
     }
@@ -133,6 +139,8 @@ public class AlbumController {
         album.setCountryName(request.getCountryName());
         album.setLat(request.getLat());
         album.setLang(request.getLang());
+        album.setTripStartDate(request.getTripStartDate());
+        album.setTripEndDate(request.getTripEndDate());
 
         Album savedAlbum = albumService.create(album, principal.getId());
 
