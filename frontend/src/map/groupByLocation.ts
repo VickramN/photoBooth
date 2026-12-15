@@ -1,3 +1,4 @@
+import type { LocationCandidate } from "@/api/locations";
 import type { AlbumSummary } from "../api/albums";
 
 export interface LocationGroup {
@@ -32,4 +33,18 @@ export function groupByLocation(albums: AlbumSummary[]): LocationGroup[] {
 export function locationLabel(group: LocationGroup): string {
   const { cityName, regionName, countryName } = group.albums[0];
   return [cityName, regionName, countryName].filter(Boolean).join(", ");
+}
+
+export function toLocationCandidate(group: LocationGroup): LocationCandidate {
+  const { cityName, regionCode, regionName, countryName, lat, lang } =
+    group.albums[0];
+  return {
+    cityName,
+    regionName,
+    regionCode,
+    countryName,
+    lat,
+    lang,
+    displayName: locationLabel(group),
+  };
 }

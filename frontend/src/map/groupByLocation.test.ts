@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AlbumSummary } from "../api/albums";
-import { groupByLocation, locationLabel } from "./groupByLocation";
+import {
+  groupByLocation,
+  locationLabel,
+  toLocationCandidate,
+} from "./groupByLocation";
 
 function album(id: string, lat: number, lang: number): AlbumSummary {
   return {
@@ -74,5 +78,27 @@ describe("locationLabel", () => {
     const group = { key: "k", lat: 0, lng: 0, albums: [album("a", 0, 0)] };
 
     expect(locationLabel(group)).toBe("City, Country");
+  });
+});
+describe("toLocationCandidate", () => {
+  it("copies every location field from the pin's album", () => {
+    const paris = {
+      ...album("paris", 48.85, 2.35),
+      cityName: "Paris",
+      regionName: "Île-de-France",
+      regionCode: "IDF",
+      countryName: "France",
+    };
+    const group = { key: "k", lat: 48.85, lng: 2.35, albums: [paris] };
+
+    expect(toLocationCandidate(group)).toEqual({
+      cityName: "Paris",
+      regionName: "Île-de-France",
+      regionCode: "IDF",
+      countryName: "France",
+      lat: 48.85,
+      lang: 2.35,
+      displayName: "Paris, Île-de-France, France",
+    });
   });
 });

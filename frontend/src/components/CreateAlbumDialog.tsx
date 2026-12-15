@@ -1,15 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import type { LocationCandidate } from "../api/locations";
 import { CreateAlbumForm } from "./CreateAlbumForm";
 
 interface CreateAlbumDialogProps {
   open: boolean;
+  formKey: number;
+  initialLocation: LocationCandidate | null;
   onClose: () => void;
+  onCreated: () => void;
 }
 
-export function CreateAlbumDialog({ open, onClose }: CreateAlbumDialogProps) {
+export function CreateAlbumDialog({
+  open,
+  formKey,
+  initialLocation,
+  onClose,
+  onCreated,
+}: CreateAlbumDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  // Changing the key gives the form a fresh start for the next album.
-  const [formKey, setFormKey] = useState(0);
 
   // showModal() opens the dialog in the browser's top layer: above the map, with focus moved
   // inside, Tab kept inside, and Escape closing it. close() returns focus to the button that opened it.
@@ -57,12 +65,14 @@ export function CreateAlbumDialog({ open, onClose }: CreateAlbumDialogProps) {
         {/*
           The form stays mounted while the dialog is closed, so closing it mid-upload
           doesn't stop the uploads, and a half-filled form is still there when reopened.
+          The key, from MapPage, decides when it starts fresh.
         */}
         <CreateAlbumForm
           key={formKey}
+          initialLocation={initialLocation}
           onCreated={() => {
             onClose();
-            setFormKey((key) => key + 1);
+            onCreated();
           }}
         />
       </div>

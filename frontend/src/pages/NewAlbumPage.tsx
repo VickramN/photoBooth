@@ -13,7 +13,10 @@ export function NewAlbumPage() {
             Back to map
           </Link>
         </div>
-        <CreateAlbumForm onCreated={() => navigate("/map")} />
+        <CreateAlbumForm
+          initialLocation={null}
+          onCreated={() => navigate("/map")}
+        />
       </div>
     </main>
   );

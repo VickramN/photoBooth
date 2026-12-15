@@ -12,15 +12,23 @@ import { UploadProgress } from "./UploadProgress";
 import { readCapturedate, suggestTripDates } from "@/upload/photoDates";
 
 interface CreateAlbumFormProps {
+  initialLocation: LocationCandidate | null;
   onCreated: (album: AlbumResponse) => void;
 }
 
-export function CreateAlbumForm({ onCreated }: CreateAlbumFormProps) {
+export function CreateAlbumForm({
+  initialLocation,
+  onCreated,
+}: CreateAlbumFormProps) {
   const [albumName, setAlbumName] = useState("");
-  const [city, setCity] = useState("");
-  const [region, setRegion] = useState("");
-  const [country, setCountry] = useState("");
-  const [picked, setPicked] = useState<LocationCandidate | null>(null);
+  // These starting values are only read when the form mounts. MapPage changes the form's
+  // key to remount it with a new location, such as the pin's from "Add album".
+  const [city, setCity] = useState(initialLocation?.cityName ?? "");
+  const [region, setRegion] = useState(initialLocation?.regionName ?? "");
+  const [country, setCountry] = useState(initialLocation?.countryName ?? "");
+  const [picked, setPicked] = useState<LocationCandidate | null>(
+    initialLocation,
+  );
   const [photos, setPhotos] = useState<File[]>([]);
   const [skippedPhotos, setSkippedPhotos] = useState<SkippedFile[]>([]);
   const [createdAlbum, setCreatedAlbum] = useState<AlbumResponse | null>(null);
