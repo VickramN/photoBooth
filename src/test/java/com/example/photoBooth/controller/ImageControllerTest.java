@@ -75,13 +75,16 @@ class ImageControllerTest {
                 Image image = imageWithKey("users/x/albums/y/z.jpg");
                 when(imageService.findByAlbumId(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(List.of(image)));
                 when(imageService.toResponse(image))
-                                .thenReturn(new ImageResponse(IMAGE_ID, ALBUM_ID, "https://presigned.example/z.jpg"));
+                                .thenReturn(new ImageResponse(IMAGE_ID, ALBUM_ID, 4000, 3000,
+                                                "https://presigned.example/z-small.jpg",
+                                                "https://presigned.example/z-medium.jpg",
+                                                "https://presigned.example/z.jpg"));
 
                 mockMvc.perform(get("/albums/" + ALBUM_ID + "/images")
                                 .with(user(principal())))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$", hasSize(1)))
-                                .andExpect(jsonPath("$[0].url").value("https://presigned.example/z.jpg"));
+                                .andExpect(jsonPath("$[0].fullUrl").value("https://presigned.example/z.jpg"));
         }
 
         @Test
@@ -103,7 +106,10 @@ class ImageControllerTest {
                 when(imageService.create(eq(ALBUM_ID), any(), eq(OWNER_ID)))
                                 .thenReturn(new ImageUploadResult.Success(image));
                 when(imageService.toResponse(image))
-                                .thenReturn(new ImageResponse(IMAGE_ID, ALBUM_ID, "https://presigned.example/z.jpg"));
+                                .thenReturn(new ImageResponse(IMAGE_ID, ALBUM_ID, 4000, 3000,
+                                                "https://presigned.example/z-small.jpg",
+                                                "https://presigned.example/z-medium.jpg",
+                                                "https://presigned.example/z.jpg"));
 
                 mockMvc.perform(multipart("/albums/" + ALBUM_ID + "/images")
                                 .file(file)
@@ -111,7 +117,7 @@ class ImageControllerTest {
                                 .with(csrf()))
                                 .andExpect(status().isCreated())
                                 .andExpect(jsonPath("$.id").value(IMAGE_ID.toString()))
-                                .andExpect(jsonPath("$.url").value("https://presigned.example/z.jpg"));
+                                .andExpect(jsonPath("$.fullUrl").value("https://presigned.example/z.jpg"));
         }
 
         @Test

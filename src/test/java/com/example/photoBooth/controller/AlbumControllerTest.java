@@ -367,7 +367,9 @@ class AlbumControllerTest {
 
                 when(albumService.findAll(OWNER_ID)).thenReturn(List.of(album));
                 when(imageService.toResponse(first))
-                                .thenReturn(new ImageResponse(first.getId(), ALBUM_ID,
+                                .thenReturn(new ImageResponse(first.getId(), ALBUM_ID, null, null,
+                                                "https://presigned.example/first-small.jpg",
+                                                "https://presigned.example/first-medium.jpg",
                                                 "https://presigned.example/first.jpg"));
 
                 mockMvc.perform(get("/albums/summary")
@@ -375,7 +377,7 @@ class AlbumControllerTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$", hasSize(1)))
                                 .andExpect(jsonPath("$[0].imageCount").value(2))
-                                .andExpect(jsonPath("$[0].coverUrl").value("https://presigned.example/first.jpg"))
+                                .andExpect(jsonPath("$[0].coverUrl").value("https://presigned.example/first-small.jpg"))
                                 .andExpect(jsonPath("$[0].lat").value(48.85))
                                 .andExpect(jsonPath("$[0].images").doesNotExist());
 

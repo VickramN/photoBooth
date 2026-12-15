@@ -41,7 +41,7 @@ public class ImageStorageServiceTest {
         UUID storageId = UUID.randomUUID();
         byte[] bytes = "jpeg-bytes".getBytes();
 
-        String key = imageStorageService.upload(ownerId, albumId, storageId, bytes);
+        String key = imageStorageService.upload(ownerId, albumId, storageId, "", bytes);
 
         assertEquals("users/" + ownerId + "/albums/" + albumId + "/" + storageId + ".jpg", key);
 
@@ -50,6 +50,21 @@ public class ImageStorageServiceTest {
         assertEquals("test-bucket", requestCaptor.getValue().bucket());
         assertEquals(key, requestCaptor.getValue().key());
         assertTrue(requestCaptor.getValue().contentType().equals("image/jpeg"));
+    }
+
+    @Test
+    void uploadShouldAddTheSizeSuffixToTheKey() {
+        R2Properties properties = new R2Properties();
+        properties.setBucketName("test-bucket");
+        imageStorageService = new ImageStorageService(s3Client, properties, new UploadProperties());
+
+        UUID ownerId = UUID.randomUUID();
+        UUID albumId = UUID.randomUUID();
+        UUID storageId = UUID.randomUUID();
+
+        String key = imageStorageService.upload(ownerId, albumId, storageId, "-small", "bytes".getBytes());
+
+        assertEquals("users/" + ownerId + "/albums/" + albumId + "/" + storageId + "-small.jpg", key);
     }
 
     @Test

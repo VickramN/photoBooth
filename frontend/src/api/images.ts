@@ -3,7 +3,11 @@ import { apiUpload } from "./client";
 export interface ImageResponse {
   id: string;
   albumId: string;
-  url: string;
+  width: number | null;
+  height: number | null;
+  smallUrl: string;
+  mediumUrl: string;
+  fullUrl: string;
 }
 
 export function uploadImage(

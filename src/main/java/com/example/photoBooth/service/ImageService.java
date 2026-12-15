@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,8 +75,17 @@ public class ImageService {
     }
 
     public ImageResponse toResponse(Image image) {
-        String url = presignedUrlService.generateGetUrl(image.getObjectKey());
-        return new ImageResponse(image.getId(), image.getAlbumId(), url);
+
+        String fullUrl = presignedUrlService.generateGetUrl(image.getObjectKey());
+
+        String mediumUrl = image.getMediumKey() == null ? fullUrl
+                : presignedUrlService.generateGetUrl(image.getMediumKey());
+
+        String smallUrl = image.getSmallKey() == null ? mediumUrl
+                : presignedUrlService.generateGetUrl(image.getSmallKey());
+
+        return new ImageResponse(image.getId(), image.getAlbumId(), image.getWidth(), image.getHeight(), smallUrl,
+                mediumUrl, fullUrl);
     }
 
     public ImageUploadResult create(UUID albumId, MultipartFile file, UUID ownerId) {
@@ -127,23 +137,45 @@ public class ImageService {
             return new ImageUploadResult.Failure(UploadError.INFECTED_FILE);
         }
 
-        byte[] reencodedBytes;
+        List<ImageReencoder.EncodedImage> sizes;
         try {
-            reencodedBytes = imageReencoder.reencode(originalBytes, uploadProperties.getMaxDimensionPx());
+            sizes = imageReencoder.reencodeSizes(originalBytes,
+                    uploadProperties.getMaxDimensionPx(),
+                    uploadProperties.getMediumDimensionPx(),
+                    uploadProperties.getSmallDimensionPx());
         } catch (IOException e) {
             logger.warn("Upload rejected, unable to re-encode image for owner {}", ownerId);
             return new ImageUploadResult.Failure(UploadError.INVALID_IMAGE_TYPE);
         }
+        ImageReencoder.EncodedImage full = sizes.get(0);
+        ImageReencoder.EncodedImage medium = sizes.get(1);
+        ImageReencoder.EncodedImage small = sizes.get(2);
 
         Album album = optionalAlbum.get();
         UUID storageId = UUID.randomUUID();
-        String objectKey = imageStorageService.upload(ownerId, albumId, storageId, reencodedBytes);
+        List<String> storedKeys = new ArrayList<>();
+        Image savedImage;
+        try {
+            String fullKey = imageStorageService.upload(ownerId, albumId, storageId, "", full.bytes());
+            storedKeys.add(fullKey);
+            String mediumKey = imageStorageService.upload(ownerId, albumId, storageId, "-medium", medium.bytes());
+            storedKeys.add(mediumKey);
+            String smallKey = imageStorageService.upload(ownerId, albumId, storageId, "-small", small.bytes());
+            storedKeys.add(smallKey);
 
-        Image image = new Image();
-        image.setObjectKey(objectKey);
-        image.setAlbum(album);
+            Image image = new Image();
+            image.setObjectKey(fullKey);
+            image.setMediumKey(mediumKey);
+            image.setSmallKey(smallKey);
+            image.setWidth(full.width());
+            image.setHeight(full.height());
+            image.setAlbum(album);
+            savedImage = imageRepository.save(image);
+        } catch (RuntimeException e) {
+            deleteStoredObjectsQuietly(storedKeys);
+            throw e;
+        }
 
-        Image savedImage = imageRepository.save(image);
         logger.info("Image created successfully with id {}", savedImage.getId());
 
         return new ImageUploadResult.Success(savedImage);
@@ -162,12 +194,22 @@ public class ImageService {
 
         Image image = optionalImage.get();
         imageRepository.deleteByAlbum_IdAndId(albumId, imageId);
-        eventPublisher.publishEvent(new StorageObjectsDeletedEvent(List.of(image.getObjectKey())));
+        eventPublisher.publishEvent(new StorageObjectsDeletedEvent(image.getAllObjectKeys()));
 
         return true;
     }
 
     private boolean isAlbumOwnedBy(UUID albumId, UUID ownerId) {
         return albumRepository.existsByIdAndOwner_Id(albumId, ownerId);
+    }
+
+    private void deleteStoredObjectsQuietly(List<String> keys) {
+        for (String key : keys) {
+            try {
+                imageStorageService.delete(key);
+            } catch (RuntimeException cleanupError) {
+                logger.warn("Could not clean up stored object {} after a failed upload", key);
+            }
+        }
     }
 }

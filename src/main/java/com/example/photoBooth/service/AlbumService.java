@@ -94,7 +94,7 @@ public class AlbumService {
         }
 
         List<String> objectKeys = optionalAlbum.get().getImages().stream()
-                .map(Image::getObjectKey)
+                .flatMap(image -> image.getAllObjectKeys().stream())
                 .toList();
 
         albumRepository.deleteById(id);

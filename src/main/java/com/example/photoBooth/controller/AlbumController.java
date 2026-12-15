@@ -54,7 +54,7 @@ public class AlbumController {
 
     private AlbumSummaryResponse toSummary(Album album) {
         List<Image> images = album.getImages();
-        String coverUrl = images.isEmpty() ? null : imageService.toResponse(images.get(0)).url();
+        String coverUrl = images.isEmpty() ? null : imageService.toResponse(images.get(0)).smallUrl();
 
         return new AlbumSummaryResponse(
                 album.getId(),
