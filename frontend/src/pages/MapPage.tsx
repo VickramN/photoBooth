@@ -6,13 +6,21 @@ import { useLogout, useProfile } from "../auth/useAuth";
 import { CreateAlbumDialog } from "../components/CreateAlbumDialog";
 import { AlbumMap } from "../map/AlbumMap";
 import { LocationPanel } from "@/components/LocationPanel";
-import { groupByLocation } from "@/map/groupByLocation";
+import { groupByLocation, toLocationCandidate } from "@/map/groupByLocation";
+import type { LocationCandidate } from "@/api/locations";
 
 export function MapPage() {
   const { data: profile } = useProfile();
   const { data: albums, isPending, isError, error } = useAlbumSummaries();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
+  const [newAlbumForm, setNewAlbumForm] = useState<{
+    key: number;
+    location: LocationCandidate | null;
+  }>({
+    key: 0,
+    location: null,
+  });
   const [creating, setCreating] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // Look the group up from the latest albums on every render, so the open panel shows
@@ -71,12 +79,25 @@ export function MapPage() {
         group={selectedGroup}
         onClose={() => setSelectedKey(null)}
         onAddAlbum={() => {
+          if (!selectedGroup) {
+            return;
+          }
+          const location = toLocationCandidate(selectedGroup);
           // Close the panel first so only one modal is open at a time.
+          setNewAlbumForm((form) => ({ key: form.key + 1, location }));
           setSelectedKey(null);
           setCreating(true);
         }}
       />
-      <CreateAlbumDialog open={creating} onClose={() => setCreating(false)} />
+      <CreateAlbumDialog
+        open={creating}
+        formKey={newAlbumForm.key}
+        initialLocation={newAlbumForm.location}
+        onClose={() => setCreating(false)}
+        onCreated={() =>
+          setNewAlbumForm((form) => ({ key: form.key + 1, location: null }))
+        }
+      />
     </main>
   );
 }
