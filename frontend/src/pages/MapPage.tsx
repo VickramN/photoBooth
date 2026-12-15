@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAlbumSummaries } from "../albums/useAlbums";
 import { errorMessage } from "../api/errorMessages";
@@ -6,7 +6,7 @@ import { useLogout, useProfile } from "../auth/useAuth";
 import { CreateAlbumDialog } from "../components/CreateAlbumDialog";
 import { AlbumMap } from "../map/AlbumMap";
 import { LocationPanel } from "@/components/LocationPanel";
-import type { LocationGroup } from "@/map/groupByLocation";
+import { groupByLocation } from "@/map/groupByLocation";
 
 export function MapPage() {
   const { data: profile } = useProfile();
@@ -14,13 +14,19 @@ export function MapPage() {
   const logoutMutation = useLogout();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState<LocationGroup | null>(
-    null,
-  );
-
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Look the group up from the latest albums on every render, so the open panel shows
+  // changes such as a deleted album. If a pin's last album is deleted, its group
+  // disappears, selectedGroup becomes null, and the panel closes by itself.
+  const groups = useMemo(() => groupByLocation(albums ?? []), [albums]);
+  const selectedGroup =
+    groups.find((group) => group.key === selectedKey) ?? null;
   return (
     <main className="relative h-dvh w-full">
-      <AlbumMap albums={albums ?? []} onSelectGroup={setSelectedGroup} />
+      <AlbumMap
+        albums={albums ?? []}
+        onSelectGroup={(group) => setSelectedKey(group.key)}
+      />
 
       <div className="absolute top-3 left-3 z-[1000] rounded-lg bg-white/90 px-4 py-3 shadow">
         <p className="text-sm">Logged in as {profile?.username}</p>
@@ -63,10 +69,10 @@ export function MapPage() {
       </button>
       <LocationPanel
         group={selectedGroup}
-        onClose={() => setSelectedGroup(null)}
+        onClose={() => setSelectedKey(null)}
         onAddAlbum={() => {
           // Close the panel first so only one modal is open at a time.
-          setSelectedGroup(null);
+          setSelectedKey(null);
           setCreating(true);
         }}
       />

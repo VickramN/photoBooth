@@ -51,3 +51,9 @@ export function createAlbum(
 ): Promise<AlbumResponse> {
   return apiFetch<AlbumResponse>("/albums", { method: "POST", body: request });
 }
+
+export function deleteAlbum(id: string): Promise<void> {
+  return apiFetch<void>(`/albums/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
