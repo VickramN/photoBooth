@@ -28,3 +28,8 @@ export function groupByLocation(albums: AlbumSummary[]): LocationGroup[] {
   }
   return [...groups.values()];
 }
+
+export function locationLabel(group: LocationGroup): string {
+  const { cityName, regionName, countryName } = group.albums[0];
+  return [cityName, regionName, countryName].filter(Boolean).join(", ");
+}

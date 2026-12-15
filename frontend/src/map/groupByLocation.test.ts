@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AlbumSummary } from "../api/albums";
-import { groupByLocation } from "./groupByLocation";
+import { groupByLocation, locationLabel } from "./groupByLocation";
 
 function album(id: string, lat: number, lang: number): AlbumSummary {
   return {
@@ -53,5 +53,26 @@ describe("groupByLocation", () => {
     ]);
 
     expect(groups.map((g) => g.albums[0].id)).toEqual(["rome", "paris-1"]);
+  });
+});
+
+describe("locationLabel", () => {
+  it("joins city, region and country", () => {
+    const paris = {
+      ...album("paris", 48.85, 2.35),
+      cityName: "Paris",
+      regionName: "Île-de-France",
+      countryName: "France",
+    };
+    const group = { key: "k", lat: 48.85, lng: 2.35, albums: [paris] };
+
+    expect(locationLabel(group)).toBe("Paris, Île-de-France, France");
+  });
+
+  it("skips a missing region", () => {
+    // The helper's album has no region: "City", null, "Country".
+    const group = { key: "k", lat: 0, lng: 0, albums: [album("a", 0, 0)] };
+
+    expect(locationLabel(group)).toBe("City, Country");
   });
 });
