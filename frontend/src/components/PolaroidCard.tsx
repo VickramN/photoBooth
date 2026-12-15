@@ -5,9 +5,14 @@ import { ActionMenu } from "./ActionMenu";
 interface PolaroidCardProps {
   album: AlbumSummary;
   onDelete: () => void;
+  onAddImages: () => void;
 }
 
-export function PolaroidCard({ album, onDelete }: PolaroidCardProps) {
+export function PolaroidCard({
+  album,
+  onDelete,
+  onAddImages,
+}: PolaroidCardProps) {
   const tripDates = formatTripDates(album.tripStartDate, album.tripEndDate);
   const photoLabel = album.imageCount === 1 ? "photo" : "photos";
 
@@ -39,6 +44,7 @@ export function PolaroidCard({ album, onDelete }: PolaroidCardProps) {
       <ActionMenu
         label="`Actions for ${album.albumName}"
         items={[
+          { label: "Add Images", onSelect: onAddImages },
           { label: "Delete Album", onSelect: onDelete, destructive: true },
         ]}
         className="absolute top-5 left-5"
