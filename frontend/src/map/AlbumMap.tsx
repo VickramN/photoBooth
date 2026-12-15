@@ -3,7 +3,6 @@ import L from "leaflet";
 import {
   MapContainer,
   Marker,
-  Popup,
   TileLayer,
   ZoomControl,
   useMap,
@@ -16,7 +15,11 @@ import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
 import type { AlbumSummary } from "../api/albums";
-import { groupByLocation } from "./groupByLocation";
+import {
+  groupByLocation,
+  locationLabel,
+  type LocationGroup,
+} from "./groupByLocation";
 
 const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY;
 const TILE_URL = `https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
@@ -96,7 +99,13 @@ function LimitView() {
 
   return null;
 }
-export function AlbumMap({ albums }: { albums: AlbumSummary[] }) {
+
+interface AlbumMapProps {
+  albums: AlbumSummary[];
+  onSelectGroup: (group: LocationGroup) => void;
+}
+
+export function AlbumMap({ albums, onSelectGroup }: AlbumMapProps) {
   const groups = useMemo(() => groupByLocation(albums), [albums]);
 
   return (
@@ -121,27 +130,32 @@ export function AlbumMap({ albums }: { albums: AlbumSummary[] }) {
         <LimitView />
         <FitToAlbums albums={albums} />
         <MarkerClusterGroup chunkedLoading showCoverageOnHover={true}>
-          {groups.map((group) => (
-            <Marker
-              key={group.key}
-              position={[group.lat, group.lng]}
-              icon={pinIcon}
-            >
-              <Popup>
-                <ul>
-                  {group.albums.map((album) => (
-                    <li key={album.id}>
-                      <strong>{album.albumName}</strong>
-                      <br />
-                      {[album.cityName, album.regionName, album.countryName]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </li>
-                  ))}
-                </ul>
-              </Popup>
-            </Marker>
-          ))}
+          {groups.map((group) => {
+            const albumCount =
+              group.albums.length === 1
+                ? "1 album"
+                : `${group.albums.length} albums`;
+            const label = `${locationLabel(group)}, ${albumCount}`;
+            return (
+              <Marker
+                key={group.key}
+                position={[group.lat, group.lng]}
+                icon={pinIcon}
+                title={label}
+                alt={label}
+                eventHandlers={{
+                  click: () => onSelectGroup(group),
+                  keydown: (event) => {
+                    const { key } = event.originalEvent;
+                    if (key == "Enter" || key === " ") {
+                      event.originalEvent.preventDefault();
+                      onSelectGroup(group);
+                    }
+                  },
+                }}
+              />
+            );
+          })}
         </MarkerClusterGroup>
       </MapContainer>
       <MapTilerLogo />
