@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.ImageInputStream;
+
+import java.util.List;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -21,9 +23,9 @@ class ImageReencoderTest {
     void shouldCapDimensionsToMax() throws IOException {
         byte[] original = buildJpeg(500, 300);
 
-        byte[] result = reencoder.reencode(original, 100);
+        ImageReencoder.EncodedImage result = reencoder.reencodeSizes(original, 100).get(0);
 
-        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result));
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result.bytes()));
         assertEquals(100, Math.max(decoded.getWidth(), decoded.getHeight()));
     }
 
@@ -31,9 +33,9 @@ class ImageReencoderTest {
     void shouldNotUpscaleImagesSmallerThanMax() throws IOException {
         byte[] original = buildJpeg(50, 30);
 
-        byte[] result = reencoder.reencode(original, 4096);
+        ImageReencoder.EncodedImage result = reencoder.reencodeSizes(original, 4096).get(0);
 
-        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result));
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result.bytes()));
         assertEquals(50, decoded.getWidth());
         assertEquals(30, decoded.getHeight());
     }
@@ -42,9 +44,33 @@ class ImageReencoderTest {
     void shouldAlwaysOutputJpegRegardlessOfInputFormat() throws IOException {
         byte[] originalPng = buildPng(40, 40);
 
-        byte[] result = reencoder.reencode(originalPng, 4096);
+        ImageReencoder.EncodedImage result = reencoder.reencodeSizes(originalPng, 4096).get(0);
 
-        assertEquals("JPEG", detectFormat(result));
+        assertEquals("JPEG", detectFormat(result.bytes()));
+    }
+
+    @Test
+    void shouldReturnEachRequestedSizeInOrder() throws IOException {
+        byte[] original = buildJpeg(2000, 1000);
+
+        List<ImageReencoder.EncodedImage> sizes = reencoder.reencodeSizes(original, 1600, 640);
+
+        assertEquals(2, sizes.size());
+        assertEquals(1600, sizes.get(0).width());
+        assertEquals(800, sizes.get(0).height());
+        assertEquals(640, sizes.get(1).width());
+        assertEquals(320, sizes.get(1).height());
+    }
+
+    @Test
+    void reportedDimensionsShouldMatchTheEncodedImage() throws IOException {
+        byte[] original = buildJpeg(500, 300);
+
+        ImageReencoder.EncodedImage result = reencoder.reencodeSizes(original, 100).get(0);
+
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result.bytes()));
+        assertEquals(decoded.getWidth(), result.width());
+        assertEquals(decoded.getHeight(), result.height());
     }
 
     private byte[] buildJpeg(int width, int height) throws IOException {

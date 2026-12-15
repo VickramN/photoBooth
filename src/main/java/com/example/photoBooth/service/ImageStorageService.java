@@ -28,8 +28,8 @@ public class ImageStorageService {
         this.uploadProperties = uploadProperties;
     }
 
-    public String upload(UUID ownerId, UUID albumId, UUID storageId, byte[] bytes) {
-        String key = buildKey(ownerId, albumId, storageId);
+    public String upload(UUID ownerId, UUID albumId, UUID storageId, String sizeSuffix, byte[] bytes) {
+        String key = buildKey(ownerId, albumId, storageId, sizeSuffix);
         Long maxAgeSeconds = uploadProperties.getPresignedUrl().getExpiryMinutes() * 60L;
 
         PutObjectRequest request = PutObjectRequest.builder()
@@ -55,7 +55,7 @@ public class ImageStorageService {
         log.info("Deleted image from R2 with key {}", objectKey);
     }
 
-    private String buildKey(UUID ownerId, UUID albumId, UUID storageId) {
-        return "users/" + ownerId + "/albums/" + albumId + "/" + storageId + ".jpg";
+    private String buildKey(UUID ownerId, UUID albumId, UUID storageId, String sizeSuffix) {
+        return "users/" + ownerId + "/albums/" + albumId + "/" + storageId + sizeSuffix + ".jpg";
     }
 }

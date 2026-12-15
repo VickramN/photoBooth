@@ -88,28 +88,53 @@ class ImageServiceTest {
     }
 
     @Test
-    void createShouldSaveImageWhenAllChecksPass() throws Exception {
+    void createShouldStoreAllThreeSizesAndDimensions() throws Exception {
         Album album = ownedAlbum(ALBUM_ID, OWNER_ID);
         byte[] originalBytes = "original-bytes".getBytes();
-        byte[] reencodedBytes = "reencoded-bytes".getBytes();
         MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg", originalBytes);
 
         when(albumRepository.findByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(album));
         stubHappyPathUpToContentType(originalBytes);
         when(clamAvClient.isInfected(originalBytes)).thenReturn(false);
-        when(imageReencoder.reencode(eq(originalBytes), anyInt())).thenReturn(reencodedBytes);
-        when(imageStorageService.upload(eq(OWNER_ID), eq(ALBUM_ID), any(UUID.class), eq(reencodedBytes)))
-                .thenReturn("users/" + OWNER_ID + "/albums/" + ALBUM_ID + "/storage.jpg");
-        Image savedImage = new Image();
-        savedImage.setId(IMAGE_ID);
-        savedImage.setObjectKey("users/" + OWNER_ID + "/albums/" + ALBUM_ID + "/storage.jpg");
-        savedImage.setAlbum(album);
-        when(imageRepository.save(any(Image.class))).thenReturn(savedImage);
+        when(imageReencoder.reencodeSizes(eq(originalBytes), anyInt(), anyInt(), anyInt())).thenReturn(List.of(
+                new ImageReencoder.EncodedImage("full".getBytes(), 4000, 3000),
+                new ImageReencoder.EncodedImage("medium".getBytes(), 1600, 1200),
+                new ImageReencoder.EncodedImage("small".getBytes(), 640, 480)));
+        when(imageStorageService.upload(eq(OWNER_ID), eq(ALBUM_ID), any(UUID.class), anyString(), any(byte[].class)))
+                .thenAnswer(invocation -> "key" + invocation.getArgument(3) + ".jpg");
+        when(imageRepository.save(any(Image.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ImageUploadResult result = imageService.create(ALBUM_ID, file, OWNER_ID);
 
-        assertInstanceOf(ImageUploadResult.Success.class, result);
-        assertEquals(IMAGE_ID, ((ImageUploadResult.Success) result).image().getId());
+        Image saved = ((ImageUploadResult.Success) result).image();
+        assertEquals("key.jpg", saved.getObjectKey());
+        assertEquals("key-medium.jpg", saved.getMediumKey());
+        assertEquals("key-small.jpg", saved.getSmallKey());
+        assertEquals(4000, saved.getWidth());
+        assertEquals(3000, saved.getHeight());
+    }
+
+    @Test
+    void createShouldDeleteStoredSizesWhenALaterUploadFails() throws Exception {
+        Album album = ownedAlbum(ALBUM_ID, OWNER_ID);
+        byte[] originalBytes = "original-bytes".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "photo.jpg", "image/jpeg", originalBytes);
+
+        when(albumRepository.findByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(Optional.of(album));
+        stubHappyPathUpToContentType(originalBytes);
+        when(clamAvClient.isInfected(originalBytes)).thenReturn(false);
+        when(imageReencoder.reencodeSizes(eq(originalBytes), anyInt(), anyInt(), anyInt())).thenReturn(List.of(
+                new ImageReencoder.EncodedImage("full".getBytes(), 4000, 3000),
+                new ImageReencoder.EncodedImage("medium".getBytes(), 1600, 1200),
+                new ImageReencoder.EncodedImage("small".getBytes(), 640, 480)));
+        when(imageStorageService.upload(eq(OWNER_ID), eq(ALBUM_ID), any(UUID.class), anyString(), any(byte[].class)))
+                .thenReturn("key.jpg")
+                .thenThrow(new RuntimeException("R2 unavailable"));
+
+        assertThrows(RuntimeException.class, () -> imageService.create(ALBUM_ID, file, OWNER_ID));
+
+        verify(imageStorageService).delete("key.jpg");
+        verify(imageRepository, never()).save(any());
     }
 
     @Test
@@ -252,7 +277,7 @@ class ImageServiceTest {
 
         assertEquals(IMAGE_ID, response.id());
         assertEquals(ALBUM_ID, response.albumId());
-        assertEquals("https://presigned.example/z.jpg", response.url());
+        assertEquals("https://presigned.example/z.jpg", response.fullUrl());
     }
 
     @Test
@@ -295,5 +320,48 @@ class ImageServiceTest {
         verify(imageRepository, never()).deleteByAlbum_IdAndId(any(), any());
         verifyNoInteractions(eventPublisher, imageStorageService);
 
+    }
+
+    @Test
+    void toResponseShouldIncludeEverySizeAndDimensions() {
+        Album album = ownedAlbum(ALBUM_ID, OWNER_ID);
+        Image image = new Image();
+        image.setId(IMAGE_ID);
+        image.setObjectKey("z.jpg");
+        image.setMediumKey("z-medium.jpg");
+        image.setSmallKey("z-small.jpg");
+        image.setWidth(4000);
+        image.setHeight(3000);
+        image.setAlbum(album);
+        when(presignedUrlService.generateGetUrl("z.jpg")).thenReturn("https://presigned.example/z.jpg");
+        when(presignedUrlService.generateGetUrl("z-medium.jpg")).thenReturn("https://presigned.example/z-medium.jpg");
+        when(presignedUrlService.generateGetUrl("z-small.jpg")).thenReturn("https://presigned.example/z-small.jpg");
+
+        ImageResponse response = imageService.toResponse(image);
+
+        assertEquals("https://presigned.example/z.jpg", response.fullUrl());
+        assertEquals("https://presigned.example/z-medium.jpg", response.mediumUrl());
+        assertEquals("https://presigned.example/z-small.jpg", response.smallUrl());
+        assertEquals(4000, response.width());
+        assertEquals(3000, response.height());
+    }
+
+    @Test
+    void deleteByAlbumIdAndImageIdShouldDeleteEverySize() {
+        Album album = ownedAlbum(ALBUM_ID, OWNER_ID);
+        Image image = new Image();
+        image.setId(IMAGE_ID);
+        image.setObjectKey("z.jpg");
+        image.setMediumKey("z-medium.jpg");
+        image.setSmallKey("z-small.jpg");
+        image.setAlbum(album);
+
+        when(albumRepository.existsByIdAndOwner_Id(ALBUM_ID, OWNER_ID)).thenReturn(true);
+        when(imageRepository.findById(IMAGE_ID)).thenReturn(Optional.of(image));
+
+        imageService.deleteByAlbumIdAndImageId(ALBUM_ID, IMAGE_ID, OWNER_ID);
+
+        verify(eventPublisher).publishEvent(
+                new StorageObjectsDeletedEvent(List.of("z.jpg", "z-medium.jpg", "z-small.jpg")));
     }
 }

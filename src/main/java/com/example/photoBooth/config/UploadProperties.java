@@ -7,6 +7,8 @@ public class UploadProperties {
 
     private long maxFileSizeBytes = 20_971_520L;
     private int maxDimensionPx = 4096;
+    private int mediumDimensionPx = 1600;
+    private int smallDimensionPx = 640;
     private final RateLimit rateLimit = new RateLimit();
     private final PresignedUrl presignedUrl = new PresignedUrl();
 
@@ -24,6 +26,22 @@ public class UploadProperties {
 
     public void setMaxDimensionPx(int maxDimensionPx) {
         this.maxDimensionPx = maxDimensionPx;
+    }
+
+    public int getMediumDimensionPx() {
+        return mediumDimensionPx;
+    }
+
+    public void setMediumDimensionPx(int mediumDimensionPx) {
+        this.mediumDimensionPx = mediumDimensionPx;
+    }
+
+    public int getSmallDimensionPx() {
+        return smallDimensionPx;
+    }
+
+    public void setSmallDimensionPx(int smallDimensionPx) {
+        this.smallDimensionPx = smallDimensionPx;
     }
 
     public RateLimit getRateLimit() {
