@@ -3,6 +3,7 @@ import { IconPlus } from "@tabler/icons-react";
 import type { AlbumSummary } from "../api/albums";
 import { errorMessage } from "../api/errorMessages";
 import { useDeleteAlbum } from "../albums/useAlbums";
+import { AddImagesDialog } from "./AddImagesDialog";
 import { locationLabel, type LocationGroup } from "../map/groupByLocation";
 import { Carousel } from "./ui/apple-cards-carousel";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -30,6 +31,9 @@ export function LocationPanel({
 }: LocationPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const open = group !== null;
+  const [albumToAddImages, setAlbumToAddImages] = useState<AlbumSummary | null>(
+    null,
+  );
   const [albumToDelete, setAlbumToDelete] = useState<AlbumSummary | null>(null);
   const deleteAlbum = useDeleteAlbum();
 
@@ -97,6 +101,7 @@ export function LocationPanel({
                   <PolaroidCard
                     key={album.id}
                     album={album}
+                    onAddImages={() => setAlbumToAddImages(album)}
                     onDelete={() => setAlbumToDelete(album)}
                   />
                 )),
@@ -121,6 +126,11 @@ export function LocationPanel({
           }
         }}
         onCancel={cancelDelete}
+      />
+      <AddImagesDialog
+        key={albumToAddImages?.id ?? "closed"}
+        album={albumToAddImages}
+        onClose={() => setAlbumToAddImages(null)}
       />
     </>
   );
