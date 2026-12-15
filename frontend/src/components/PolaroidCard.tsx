@@ -1,16 +1,18 @@
 import type { AlbumSummary } from "@/api/albums";
 import { formatTripDates } from "@/albums/tripDates";
+import { ActionMenu } from "./ActionMenu";
 
 interface PolaroidCardProps {
   album: AlbumSummary;
+  onDelete: () => void;
 }
 
-export function PolaroidCard({ album }: PolaroidCardProps) {
+export function PolaroidCard({ album, onDelete }: PolaroidCardProps) {
   const tripDates = formatTripDates(album.tripStartDate, album.tripEndDate);
   const photoLabel = album.imageCount === 1 ? "photo" : "photos";
 
   return (
-    <article className="w-56 rounded-sm bg-white p-3 pb-4 shadow-md">
+    <article className="relative w-56 rounded-sm bg-white p-3 pb-4 shadow-md">
       <div className="relative aspect-square overflow-hidden bg-sand">
         {album.coverUrl ? (
           <img
@@ -34,6 +36,13 @@ export function PolaroidCard({ album }: PolaroidCardProps) {
         {album.albumName}
       </h3>
       <p className="min-h-5 text-sm text-gunmetal/70">{tripDates}</p>
+      <ActionMenu
+        label="`Actions for ${album.albumName}"
+        items={[
+          { label: "Delete Album", onSelect: onDelete, destructive: true },
+        ]}
+        className="absolute top-5 left-5"
+      />
     </article>
   );
 }
