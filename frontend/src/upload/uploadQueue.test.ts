@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
-import { UploadQueue, summarize, type QueueState } from "./uploadQueue";
+import {
+  UploadQueue,
+  summarize,
+  summarizeByAlbum,
+  type QueueState,
+} from "./uploadQueue";
 
 function files(count: number): File[] {
   return Array.from(
@@ -8,6 +13,7 @@ function files(count: number): File[] {
     (_, i) => new File(["x"], `photo-${i}.jpg`, { type: "image/jpeg" }),
   );
 }
+const ALBUM = { id: "album-1", name: "Album 1" };
 
 // Lets pending promise callbacks run before the test checks the result.
 async function settle() {
@@ -17,7 +23,7 @@ async function settle() {
 }
 
 function setup(
-  upload: (file: File) => Promise<unknown>,
+  upload: (_albumId: string, file: File) => Promise<unknown>,
   wait = vi.fn(() => Promise.resolve()),
 ) {
   let state: QueueState = { items: [], pausedUntil: null };
@@ -46,7 +52,7 @@ describe("UploadQueue", () => {
     });
     const { queue, latest } = setup(upload);
 
-    queue.add(files(5));
+    queue.add(ALBUM, files(5));
     expect(upload).toHaveBeenCalledTimes(3);
 
     while (releases.length > 0) {
@@ -69,7 +75,7 @@ describe("UploadQueue", () => {
     );
     const { queue, latest } = setup(upload);
 
-    queue.add(files(1));
+    queue.add(ALBUM, files(1));
     await settle();
 
     expect(upload).toHaveBeenCalledTimes(1);
@@ -84,7 +90,7 @@ describe("UploadQueue", () => {
     const upload = vi.fn(() => Promise.reject(new ApiError(503, "UNKNOWN")));
     const { queue, wait, latest } = setup(upload);
 
-    queue.add(files(1));
+    queue.add(ALBUM, files(1));
     await settle();
 
     expect(upload).toHaveBeenCalledTimes(3);
@@ -103,7 +109,7 @@ describe("UploadQueue", () => {
       .mockResolvedValueOnce({});
     const { queue, latest } = setup(upload);
 
-    queue.add(files(1));
+    queue.add(ALBUM, files(1));
     await settle();
 
     expect(upload).toHaveBeenCalledTimes(2);
@@ -121,7 +127,7 @@ describe("UploadQueue", () => {
       .mockResolvedValue({});
     const { queue, latest } = setup(upload, wait);
 
-    queue.add(files(1));
+    queue.add(ALBUM, files(1));
     await settle();
 
     expect(wait).toHaveBeenCalledWith(120_000);
@@ -143,7 +149,7 @@ describe("UploadQueue", () => {
       .mockResolvedValue({});
     const { queue, latest } = setup(upload);
 
-    queue.add(files(2));
+    queue.add(ALBUM, files(2));
     await settle();
     expect(summarize(latest().items)).toMatchObject({
       failed: 2,
@@ -158,5 +164,56 @@ describe("UploadQueue", () => {
       failed: 1,
       failuresByCode: { INFECTED_FILE: 1 },
     });
+  });
+
+  it("uploads each file to its own album", async () => {
+    const upload = vi.fn(() => Promise.resolve({}));
+    const { queue } = setup(upload);
+    const [photoA, photoB] = files(2);
+
+    queue.add({ id: "album-a", name: "A" }, [photoA]);
+    queue.add({ id: "album-b", name: "B" }, [photoB]);
+    await settle();
+
+    expect(upload).toHaveBeenNthCalledWith(1, "album-a", photoA);
+    expect(upload).toHaveBeenNthCalledWith(2, "album-b", photoB);
+  });
+
+  it("clearSettled removes finished items and keeps running ones", async () => {
+    let release: () => void = () => {};
+    const upload = vi
+      .fn()
+      .mockResolvedValueOnce({})
+      .mockImplementationOnce(
+        () => new Promise<void>((resolve) => (release = resolve)),
+      );
+    const { queue, latest } = setup(upload);
+
+    queue.add(ALBUM, files(2));
+    await settle();
+    expect(summarize(latest().items)).toMatchObject({ done: 1, inProgress: 1 });
+
+    queue.clearSettled();
+    expect(latest().items).toHaveLength(1);
+    expect(latest().items[0].status).toBe("uploading");
+
+    // The running upload still finishes normally after the others were cleared.
+    release();
+    await settle();
+    expect(latest().items[0].status).toBe("done");
+  });
+
+  it("summarizeByAlbum gives each album its own counts, in the order added", async () => {
+    const upload = vi.fn(() => Promise.resolve({}));
+    const { queue, latest } = setup(upload);
+
+    queue.add({ id: "a", name: "Paris" }, files(5));
+    queue.add({ id: "b", name: "Tokyo" }, files(4));
+    await settle();
+
+    const albums = summarizeByAlbum(latest().items);
+    expect(albums.map((album) => album.albumName)).toEqual(["Paris", "Tokyo"]);
+    expect(albums[0].summary).toMatchObject({ total: 5, done: 5 });
+    expect(albums[1].summary).toMatchObject({ total: 4, done: 4 });
   });
 });

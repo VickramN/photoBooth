@@ -6,9 +6,8 @@ import { errorMessage } from "../api/errorMessages";
 import { searchLocations, type LocationCandidate } from "../api/locations";
 import { useCreateAlbum } from "../albums/useAlbums";
 import type { SkippedFile } from "../upload/fileCheck";
-import { useUploadQueue } from "../upload/useUploadQueue";
+import { useUploads } from "@/upload/uploadContext";
 import { ImageDropzone } from "./ImageDropzone";
-import { UploadProgress } from "./UploadProgress";
 import { readCapturedate, suggestTripDates } from "@/upload/photoDates";
 
 interface CreateAlbumFormProps {
@@ -31,13 +30,12 @@ export function CreateAlbumForm({
   );
   const [photos, setPhotos] = useState<File[]>([]);
   const [skippedPhotos, setSkippedPhotos] = useState<SkippedFile[]>([]);
-  const [createdAlbum, setCreatedAlbum] = useState<AlbumResponse | null>(null);
   const [tripStart, setTripStart] = useState("");
   const [tripEnd, setTripEnd] = useState("");
   const [datesEditedByUser, setDatesEditedByUser] = useState(false);
   const [datesFromPhotos, setDatesFromPhotos] = useState(false);
   const dateReadRef = useRef(0);
-  const uploads = useUploadQueue();
+  const { add } = useUploads();
 
   const searchMutation = useMutation({ mutationFn: searchLocations });
   const createMutation = useCreateAlbum();
@@ -115,42 +113,16 @@ export function CreateAlbumForm({
       },
       {
         onSuccess: (album) => {
-          if (photos.length === 0) {
-            onCreated(album);
-            return;
+          if (photos.length > 0) {
+            add({ id: album.id, name: album.albumName }, photos);
           }
-          // The album exists now, so the photos have an id to upload to.
-          setCreatedAlbum(album);
-          uploads.start(album.id, photos);
+          onCreated(album);
         },
       },
     );
   }
 
   const results = searchMutation.data;
-
-  if (createdAlbum) {
-    return (
-      <div className="form-stack">
-        <p className="text-sm text-gray-800">
-          <strong>{createdAlbum.albumName}</strong> was created.
-        </p>
-        <UploadProgress
-          summary={uploads.summary}
-          pausedUntil={uploads.pausedUntil}
-          onRetry={uploads.retryFailed}
-        />
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={!uploads.summary.finished}
-          onClick={() => onCreated(createdAlbum)}
-        >
-          {uploads.summary.finished ? "Done" : "Uploading…"}
-        </button>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit} className="form-stack">

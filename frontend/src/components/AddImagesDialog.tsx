@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { AlbumSummary } from "@/api/albums";
 import type { SkippedFile } from "@/upload/fileCheck";
-import { useUploadQueue } from "@/upload/useUploadQueue";
+import { useUploads } from "@/upload/uploadContext";
 import { ImageDropzone } from "./ImageDropzone";
-import { UploadProgress } from "./UploadProgress";
 
 interface AddImagesDialogProps {
   album: AlbumSummary | null;
@@ -15,17 +14,13 @@ export function AddImagesDialog({ album, onClose }: AddImagesDialogProps) {
   const open = album !== null;
   const [photos, setPhotos] = useState<File[]>([]);
   const [skipped, setSkipped] = useState<SkippedFile[]>([]);
-  const [started, setStarted] = useState(false);
-  const uploads = useUploadQueue();
-
-  const uploading = started && !uploads.summary.finished;
+  const { add } = useUploads();
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) {
       return;
     }
-
     if (open && !dialog.open) {
       dialog.showModal();
     } else if (!open && dialog.open) {
@@ -37,20 +32,17 @@ export function AddImagesDialog({ album, onClose }: AddImagesDialogProps) {
     if (!album || photos.length === 0) {
       return;
     }
-    uploads.start(album.id, photos);
-    setStarted(true);
+    // Hand the photos to the shared queue and close; progress continues in the tray.
+    add({ id: album.id, name: album.albumName }, photos);
+    onClose();
   }
+
   return (
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      onCancel={(event) => {
-        if (uploading) {
-          event.preventDefault();
-        }
-      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget && !uploading) {
+        if (event.target === event.currentTarget) {
           onClose();
         }
       }}
@@ -66,55 +58,36 @@ export function AddImagesDialog({ album, onClose }: AddImagesDialogProps) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            disabled={uploading}
-            className="rounded-md px-2 py-1 text-2xl leading-none text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md px-2 py-1 text-2xl leading-none text-gray-500 hover:bg-gray-100"
           >
             &times;
           </button>
         </div>
-        {started ? (
-          <div className="form-stack">
-            <UploadProgress
-              summary={uploads.summary}
-              pausedUntil={uploads.pausedUntil}
-              onRetry={uploads.retryFailed}
-            />
+        <div className="form-stack">
+          <ImageDropzone
+            files={photos}
+            skipped={skipped}
+            onChange={(files, newSkipped) => {
+              setPhotos(files);
+              setSkipped(newSkipped);
+            }}
+          />
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              Cancel
+            </button>
             <button
               type="button"
               className="btn-primary"
-              disabled={!uploads.summary.finished}
-              onClick={onClose}
+              disabled={photos.length === 0}
+              onClick={handleUpload}
             >
-              {uploads.summary.finished ? "Done" : "Uploading…"}
+              {photos.length === 1
+                ? "Upload 1 photo"
+                : `Upload ${photos.length} photos`}
             </button>
           </div>
-        ) : (
-          <div className="form-stack">
-            <ImageDropzone
-              files={photos}
-              skipped={skipped}
-              onChange={(files, newSkipped) => {
-                setPhotos(files);
-                setSkipped(newSkipped);
-              }}
-            />
-            <div className="flex justify-end gap-2">
-              <button type="button" className="btn-secondary" onClick={onClose}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={photos.length === 0}
-                onClick={handleUpload}
-              >
-                {photos.length === 1
-                  ? "Upload 1 photo"
-                  : `Upload ${photos.length} photos`}
-              </button>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
     </dialog>
   );
