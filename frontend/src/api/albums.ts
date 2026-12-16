@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import type { ImageResponse } from "./images";
 
 export interface AlbumSummary {
   id: string;
@@ -44,12 +45,17 @@ export interface AlbumResponse {
   tripStartDate: string | null;
   tripEndDate: string | null;
   createdAt: string;
+  images: ImageResponse[];
 }
 
 export function createAlbum(
   request: CreateAlbumRequest,
 ): Promise<AlbumResponse> {
   return apiFetch<AlbumResponse>("/albums", { method: "POST", body: request });
+}
+
+export function getAlbum(id: string): Promise<AlbumResponse> {
+  return apiFetch<AlbumResponse>(`/albums/${encodeURIComponent(id)}`);
 }
 
 export function deleteAlbum(id: string): Promise<void> {

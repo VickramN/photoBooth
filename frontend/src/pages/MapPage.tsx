@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useAlbumSummaries } from "../albums/useAlbums";
 import { errorMessage } from "../api/errorMessages";
 import { useLogout, useProfile } from "../auth/useAuth";
@@ -26,7 +26,13 @@ export function MapPage() {
     location: null,
   });
   const [creating, setCreating] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // The open pin lives in the URL (?pin=), so Back from an album and a reload both reopen its panel.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedKey = searchParams.get("pin");
+  function setSelectedKey(key: string | null) {
+    // replace: opening and closing the panel shouldn't add history entries of their own.
+    setSearchParams(key === null ? {} : { pin: key }, { replace: true });
+  }
   // Look the group up from the latest albums on every render, so the open panel shows
   // changes such as a deleted album. If a pin's last album is deleted, its group
   // disappears, selectedGroup becomes null, and the panel closes by itself.
