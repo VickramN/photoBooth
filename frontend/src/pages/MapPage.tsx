@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import { useAlbumSummaries } from "../albums/useAlbums";
 import { errorMessage } from "../api/errorMessages";
 import { useLogout, useProfile } from "../auth/useAuth";
+import { useUploads } from "@/upload/uploadContext";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CreateAlbumDialog } from "../components/CreateAlbumDialog";
 import { AlbumMap } from "../map/AlbumMap";
 import { LocationPanel } from "@/components/LocationPanel";
@@ -14,6 +16,8 @@ export function MapPage() {
   const { data: albums, isPending, isError, error } = useAlbumSummaries();
   const logoutMutation = useLogout();
   const navigate = useNavigate();
+  const { summary: uploadSummary, reset: resetUploads } = useUploads();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [newAlbumForm, setNewAlbumForm] = useState<{
     key: number;
     location: LocationCandidate | null;
@@ -29,6 +33,16 @@ export function MapPage() {
   const groups = useMemo(() => groupByLocation(albums ?? []), [albums]);
   const selectedGroup =
     groups.find((group) => group.key === selectedKey) ?? null;
+
+  function logOut() {
+    logoutMutation.mutate(undefined, {
+      onSettled: () => {
+        // The next account on this browser shouldn't see this one's uploads in the tray.
+        resetUploads();
+        navigate("/login");
+      },
+    });
+  }
   return (
     <main className="relative h-dvh w-full">
       <AlbumMap
@@ -46,9 +60,7 @@ export function MapPage() {
         <button
           className="mt-2 text-sm underline"
           onClick={() =>
-            logoutMutation.mutate(undefined, {
-              onSettled: () => navigate("/login"),
-            })
+            uploadSummary.inProgress > 0 ? setConfirmingLogout(true) : logOut()
           }
           disabled={logoutMutation.isPending}
         >
@@ -97,6 +109,17 @@ export function MapPage() {
         onCreated={() =>
           setNewAlbumForm((form) => ({ key: form.key + 1, location: null }))
         }
+      />
+      <ConfirmDialog
+        open={confirmingLogout}
+        title="Log out while uploading?"
+        message={`${uploadSummary.inProgress} photo${uploadSummary.inProgress === 1 ? " hasn't" : "s haven't"} finished uploading. Logging out stops them, and they'll need to be added again.`}
+        confirmLabel="Log out"
+        pendingLabel="Logging out…"
+        pending={logoutMutation.isPending}
+        error={null}
+        onConfirm={logOut}
+        onCancel={() => setConfirmingLogout(false)}
       />
     </main>
   );

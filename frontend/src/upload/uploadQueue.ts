@@ -2,8 +2,14 @@ import { ApiError } from "../api/client";
 
 export type UploadStatus = "waiting" | "uploading" | "done" | "failed";
 
+export interface UploadAlbum {
+  id: string;
+  name: string;
+}
 export interface UploadItem {
   id: number;
+  albumId: string;
+  albumName: string;
   file: File;
   status: UploadStatus;
   attempts: number;
@@ -19,7 +25,7 @@ export interface QueueState {
 }
 
 export interface QueueOptions {
-  upload: (file: File) => Promise<unknown>;
+  upload: (albumId: string, file: File) => Promise<unknown>;
   onChange: (state: QueueState) => void;
   concurrency?: number;
   maxAttempts?: number;
@@ -87,10 +93,12 @@ export class UploadQueue {
     this.wait = options.wait ?? defaultWait;
   }
 
-  add(files: File[]) {
+  add(album: UploadAlbum, files: File[]) {
     for (const file of files) {
       this.items.push({
         id: this.nextId++,
+        albumId: album.id,
+        albumName: album.name,
         file,
         status: "waiting",
         attempts: 0,
@@ -109,6 +117,13 @@ export class UploadQueue {
       }
     }
     this.pump();
+  }
+
+  clearSettled() {
+    this.items = this.items.filter(
+      (items) => items.status === "waiting" || items.status === "uploading",
+    );
+    this.emit();
   }
 
   private emit() {
@@ -135,7 +150,7 @@ export class UploadQueue {
   private async run(item: UploadItem) {
     for (;;) {
       try {
-        await this.upload(item.file);
+        await this.upload(item.albumId, item.file);
         item.status = "done";
         break;
       } catch (error) {
@@ -226,4 +241,30 @@ export function summarize(items: UploadItem[]): UploadSummary {
     retryableCount,
     failuresByCode,
   };
+}
+export interface AlbumUploads {
+  albumId: string;
+  albumName: string;
+  items: UploadItem[];
+  summary: UploadSummary;
+}
+
+// Splits the queue into one group per album, in the order each album was first added,
+// so the tray can show a row and a progress count for each.
+export function summarizeByAlbum(items: UploadItem[]): AlbumUploads[] {
+  const groups = new Map<string, UploadItem[]>();
+  for (const item of items) {
+    const group = groups.get(item.albumId);
+    if (group) {
+      group.push(item);
+    } else {
+      groups.set(item.albumId, [item]);
+    }
+  }
+  return [...groups.values()].map((albumItems) => ({
+    albumId: albumItems[0].albumId,
+    albumName: albumItems[0].albumName,
+    items: albumItems,
+    summary: summarize(albumItems),
+  }));
 }
