@@ -14,7 +14,7 @@ export function groupByLocation(albums: AlbumSummary[]): LocationGroup[] {
   const groups = new Map<string, LocationGroup>();
 
   for (const album of albums) {
-    const key = `${album.lat},${album.lang}`;
+    const key = locationKey(album.lat, album.lang);
     const group = groups.get(key);
     if (group) {
       group.albums.push(album);
@@ -47,4 +47,9 @@ export function toLocationCandidate(group: LocationGroup): LocationCandidate {
     lang,
     displayName: locationLabel(group),
   };
+}
+
+// A pin's key, from its coordinates. Used to group albums and in the map's URL (?pin=).
+export function locationKey(lat: number, lng: number): string {
+  return `${lat},${lng}`;
 }
