@@ -2,7 +2,9 @@ import type { AlbumSummary } from "@/api/albums";
 import { formatTripDates } from "@/albums/tripDates";
 import { ActionMenu } from "./ActionMenu";
 import { Link, useLocation } from "react-router";
+import { useRef } from "react";
 import type { AlbumLocationState } from "@/albums/albumNavigation";
+import { setAlbumOrigin } from "@/albums/albumOrigin";
 
 interface PolaroidCardProps {
   album: AlbumSummary;
@@ -18,11 +20,23 @@ export function PolaroidCard({
   const tripDates = formatTripDates(album.tripStartDate, album.tripEndDate);
   const photoLabel = album.imageCount === 1 ? "photo" : "photos";
   const location = useLocation();
+  const articleRef = useRef<HTMLElement>(null);
 
   return (
-    <article className="relative w-56 rounded-sm bg-white p-3 pb-4 shadow-md">
+    <article
+      ref={articleRef}
+      className="relative w-56 rounded-sm bg-white p-3 pb-4 shadow-md"
+    >
       <Link
         to={`/albums/${album.id}`}
+        onClick={() => {
+          if (articleRef.current) {
+            setAlbumOrigin(
+              album.id,
+              articleRef.current.getBoundingClientRect(),
+            );
+          }
+        }}
         state={
           {
             backgroundLocation: location,
