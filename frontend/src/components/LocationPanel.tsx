@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { IconPlus } from "@tabler/icons-react";
 import type { AlbumSummary } from "../api/albums";
 import { errorMessage } from "../api/errorMessages";
@@ -38,7 +38,9 @@ export function LocationPanel({
   const deleteAlbum = useDeleteAlbum();
 
   // Same pattern as CreateAlbumDialog: showModal() for the top layer, focus trap and Escape.
-  useEffect(() => {
+
+  //Similar to AlbumModal
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) {
       return;
