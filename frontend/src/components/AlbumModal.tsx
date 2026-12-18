@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from "react";
-import { useParams } from "react-router";
+import { useLayoutEffect, useId, useRef, useState, useCallback } from "react";
+import { useLocation, useParams } from "react-router";
 import { useAlbum } from "../albums/useAlbums";
-import { useAlbumNavigation } from "../albums/albumNavigation";
+import { readAlbumState, useAlbumNavigation } from "../albums/albumNavigation";
 import { AlbumView } from "./AlbumView";
+import { AlbumFrame } from "./AlbumFrame";
 
 export function AlbumModal() {
   const { id = "" } = useParams();
@@ -10,9 +11,15 @@ export function AlbumModal() {
   const { back, maximize } = useAlbumNavigation(id, album);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const location = useLocation();
+  const [closing, setClosing] = useState(
+    () => readAlbumState(location.state).closeOnArrival ?? false,
+  );
 
   // Open for as long as this route is showing. It stacks on top of the location panel.
-  useEffect(() => {
+
+  //Switched to useLayoutEffect for the animation. measures size before screen is loaded
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) {
       dialog.showModal();
@@ -22,8 +29,12 @@ export function AlbumModal() {
   // Every way out (back arrow, backdrop, Escape) closes the dialog, and the close event is
   // the one place that navigates. close() also puts focus back on the polaroid that opened it.
   function leave() {
-    dialogRef.current?.close();
+    setClosing(true);
   }
+
+  const finishClosing = useCallback(() => {
+    dialogRef.current?.close();
+  }, []);
 
   return (
     <dialog
@@ -34,16 +45,27 @@ export function AlbumModal() {
           leave();
         }
       }}
+      onCancel={(event) => {
+        event.preventDefault();
+        leave();
+      }}
       aria-labelledby={titleId}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-xl bg-sand p-6 shadow-xl backdrop:bg-black/40"
+      className="m-auto max-h-none w-[calc(100%-2rem)] max-w-5xl overflow-visible bg-transparent p-0 backdrop:bg-black/20"
     >
-      <AlbumView
+      <AlbumFrame
         albumId={id}
         variant="modal"
-        titleId={titleId}
-        onBack={leave}
-        onToggleSize={maximize}
-      />
+        closing={closing}
+        onClosed={finishClosing}
+      >
+        <AlbumView
+          albumId={id}
+          variant="modal"
+          titleId={titleId}
+          onBack={leave}
+          onToggleSize={maximize}
+        />
+      </AlbumFrame>
     </dialog>
   );
 }
