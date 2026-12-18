@@ -8,7 +8,7 @@ import { AlbumFrame } from "@/components/AlbumFrame";
 export function AlbumPage() {
   const { id = "" } = useParams();
   const { data: album } = useAlbum(id);
-  const { back, minimize } = useAlbumNavigation(id, album);
+  const { closeFromPage, minimize } = useAlbumNavigation(id, album);
   const titleId = useId();
 
   return (
@@ -19,7 +19,7 @@ export function AlbumPage() {
             albumId={id}
             variant="page"
             titleId={titleId}
-            onBack={back}
+            onBack={closeFromPage}
             onToggleSize={minimize}
           />
         </div>

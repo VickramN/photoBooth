@@ -7,6 +7,8 @@ export interface AlbumLocationState {
   // True when the album was opened by clicking a polaroid, so the previous history entry
   // is the map with this album's pin open.
   openedFromMap?: boolean;
+  // Set when leaving the full page: the album comes back as the modal and shrinks straight into its polaroid.
+  closeOnArrival?: boolean;
 }
 
 // History state can be anything (or nothing, after a pasted link), so check its shape.
@@ -14,13 +16,15 @@ export function readAlbumState(state: unknown): AlbumLocationState {
   if (typeof state !== "object" || state === null) {
     return {};
   }
-  const { backgroundLocation, openedFromMap } = state as AlbumLocationState;
+  const { backgroundLocation, openedFromMap, closeOnArrival } =
+    state as AlbumLocationState;
   return {
     backgroundLocation:
       typeof backgroundLocation === "object" && backgroundLocation !== null
         ? backgroundLocation
         : undefined,
     openedFromMap: openedFromMap === true,
+    closeOnArrival: closeOnArrival === true,
   };
 }
 
@@ -51,6 +55,17 @@ export function useAlbumNavigation(
       } else {
         navigate(mapWithPin(pin), { replace: true });
       }
+    },
+    // Back from the full page: become the modal over the map again, then close into the polaroid.
+    closeFromPage() {
+      navigate(albumPath, {
+        replace: true,
+        state: {
+          openedFromMap,
+          backgroundLocation: mapWithPin(pin),
+          closeOnArrival: true,
+        } satisfies AlbumLocationState,
+      });
     },
     maximize() {
       navigate(albumPath, {

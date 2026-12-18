@@ -73,7 +73,7 @@ export function LocationPanel({
           }
         }}
         aria-labelledby="location-panel-title"
-        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-xl bg-white p-0 shadow-xl backdrop:bg-black/40"
+        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-xl bg-sand p-0 shadow-xl backdrop:bg-black/40"
       >
         {/*
           Unlike the create form, nothing here needs to survive closing, so the contents

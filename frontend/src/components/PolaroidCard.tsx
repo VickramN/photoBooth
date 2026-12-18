@@ -25,6 +25,7 @@ export function PolaroidCard({
   return (
     <article
       ref={articleRef}
+      data-album-card={album.id}
       className="relative w-56 rounded-sm bg-white p-3 pb-4 shadow-md"
     >
       <Link
